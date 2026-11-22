@@ -1,10 +1,5 @@
-# Politique de confidentialité de Kumm
+# Politique de confidentialité
 
-La politique publiée est la page [`vitrine/confidentialite.html`](../vitrine/confidentialite.html), en ligne sur https://kumm.fr/confidentialite.html
-(avec les mentions légales : [`vitrine/mentions-legales.html`](../vitrine/mentions-legales.html)).
+La politique est publiée sur [kumm.fr/confidentialite.html](https://kumm.fr/confidentialite.html). Sa source est dans [la vitrine](../vitrine/confidentialite.html).
 
-Les parties surlignées entre crochets (nom, e-mail, hébergeur) sont à compléter. Si le fonctionnement de Kumm change
-(nouvelle donnée envoyée au serveur, nouveau service tiers, durée de conservation), mettez la page à jour avec sa date.
-C'est aussi l'adresse à donner au Play Store (« Politique de confidentialité »).
-
-Pour Android autonome (0.54.0), la recette de publication doit aussi mettre à jour la politique : téléchargement direct CTS / SNCF, recherche IGN et routage OSM directs, tuiles OSM, informations statiques GBFS et recherche de versions via GitHub. Les horaires et favoris sont conservés sur l’appareil ; Android ne transmet plus de signalements, abonnements trafic ou positions au serveur Kumm. Le code de la vitrine n’a pas été déployé dans cette modification.
+Elle décrit le traitement local dans l’application Android, les données techniques de connexion sur la version web et les services externes contactés par les fonctions en ligne. Cette URL est aussi celle utilisée dans Play Console.
