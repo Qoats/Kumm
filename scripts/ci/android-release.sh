@@ -42,7 +42,7 @@ case "${1:-}" in
     python3 scripts/android/apk-cert.py "$tmp/kumm.apk" > "$tmp/previous.cert"
     python3 scripts/android/apk-cert.py kumm.apk > "$tmp/candidate.cert"
     "$tools/aapt" dump badging kumm.apk > "$tmp/candidate.badging"
-    code=$(( ${KUMM_ANDROID_VERSION_BASE:-1000} + CI_PIPELINE_IID ))
+    code=$(( KUMM_ANDROID_VERSION_BASE + CI_PIPELINE_IID ))
     if [[ "$KUMM_ALLOW_CERT_CHANGE" == true ]]; then export KUMM_ALLOW_CERT_CHANGE=1; fi
     node scripts/android/release.mjs kumm.apk "$code" "$tmp/latest.json" "$tmp/candidate.badging" \
       "$tmp/previous.cert" "$tmp/candidate.cert" latest.json

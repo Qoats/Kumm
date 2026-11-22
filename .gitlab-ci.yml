@@ -24,6 +24,7 @@ variables:
   PROFILE: '$[[ inputs.profil ]]'
   KUMM_PUBLISH: '$[[ inputs.publier ]]'
   KUMM_ALLOW_CERT_CHANGE: '$[[ inputs.nouvelle_signature ]]'
+  KUMM_ANDROID_VERSION_BASE: '10013'
   NPM_CONFIG_CACHE: '$CI_PROJECT_DIR/.npm'
 
 .android_pipeline:

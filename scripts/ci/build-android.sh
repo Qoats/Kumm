@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION_CODE=$(( ${KUMM_ANDROID_VERSION_BASE:-1000} + CI_PIPELINE_IID ))
+VERSION_CODE=$(( KUMM_ANDROID_VERSION_BASE + CI_PIPELINE_IID ))
 export VERSION_CODE
 case "$PROFILE" in
   play) export VITE_PLAY_UPDATES=1 ;;
