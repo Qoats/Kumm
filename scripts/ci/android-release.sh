@@ -26,7 +26,7 @@ download_previous() {
   if [[ "$previous_url" == "$legacy" ]]; then
     curl -fsSL --retry 3 "$previous_url/$1" -o "$tmp/$1"
   else
-    curl -fsS --retry 3 --header "$job_header" "$previous_url/$1" -o "$tmp/$1"
+    curl -fsSL --retry 3 --user "gitlab-ci-token:$CI_JOB_TOKEN" "$previous_url/$1" -o "$tmp/$1"
   fi
 }
 
@@ -34,6 +34,7 @@ case "${1:-}" in
   prepare)
     get_previous_release
     download_previous latest.json
+    cp "$tmp/latest.json" release-base.json
     download_previous kumm.apk
     tools="$ANDROID_HOME/build-tools/36.0.0"
     "$tools/apksigner" verify "$tmp/kumm.apk"
@@ -55,13 +56,16 @@ case "${1:-}" in
       exit 0
     fi
     download_previous latest.json
-    node -e 'if (require("./latest.json").code <= require(process.argv[1]).code) process.exit(1)' "$tmp/latest.json"
+    if ! cmp -s release-base.json "$tmp/latest.json"; then
+      echo "Une autre release a été publiée. Préparer de nouveau le candidat Android." >&2
+      exit 1
+    fi
     for asset in kumm.apk latest.json; do
       url="$package/$tag/$asset"
-      status=$(curl -sS --retry 3 --header "$job_header" --output "$tmp/existing" --write-out '%{http_code}' "$url")
+      status=$(curl -sSL --retry 3 --user "gitlab-ci-token:$CI_JOB_TOKEN" --output "$tmp/existing" --write-out '%{http_code}' "$url")
       case "$status" in
         200) cmp -s "$asset" "$tmp/existing" ;;
-        404) curl -fsS --header "$job_header" --upload-file "$asset" "$url" ;;
+        404) curl -fsSL --user "gitlab-ci-token:$CI_JOB_TOKEN" --upload-file "$asset" "$url" ;;
         *) echo "Paquet $asset : HTTP $status." >&2; exit 1 ;;
       esac
     done
