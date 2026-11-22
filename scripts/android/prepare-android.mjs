@@ -36,7 +36,17 @@ write(app + "/src/main/AndroidManifest.xml", text => {
       text = text.replace("</manifest>", `    <uses-permission android:name="android.permission.${permission}" />\n</manifest>`);
     }
   }
-  if (!sideload) text = text.replace(/^[\t ]*<uses-permission android:name="android\.permission\.REQUEST_INSTALL_PACKAGES"\s*\/>\r?\n/gm, "");
+  if (!sideload) {
+    if (!text.includes("xmlns:tools=")) {
+      text = text.replace(/<manifest\b/, '<manifest xmlns:tools="http://schemas.android.com/tools"');
+    }
+    for (const permission of ["REQUEST_INSTALL_PACKAGES", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS"]) {
+      const name = `android.permission.${permission}`;
+      const declaration = new RegExp(`^[\\t ]*<uses-permission android:name="${name.replaceAll(".", "\\.")}"[^>]*\\/>\\r?\\n`, "gm");
+      text = text.replace(declaration, "");
+      text = text.replace("</manifest>", `    <uses-permission android:name="${name}" tools:node="remove" />\n</manifest>`);
+    }
+  }
   if (!text.includes(".GtfsJob")) text = text.replace("</application>", '<service android:name=".GtfsJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />\n    </application>');
   if (!text.includes("StopWidget")) {
     let widgets = read("android-src/widgets-manifest.xml");
