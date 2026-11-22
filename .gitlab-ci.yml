@@ -112,7 +112,7 @@ prepare_android_release:
     - bash scripts/ci/android-release.sh prepare
   artifacts:
     expire_in: 14 days
-    paths: [kumm.apk, latest.json]
+    paths: [kumm.apk, latest.json, release-base.json]
 
 publish_android_release:
   extends: .sideload_release
