@@ -1,0 +1,16 @@
+verify_application:
+  image: node:22-bookworm
+  script:
+    - npm ci
+    - npm run typecheck
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+publish_vitrine:
+  image: alpine:3
+  script:
+    - test -s vitrine/index.html
+  pages:
+    publish: vitrine
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
