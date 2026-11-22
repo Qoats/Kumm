@@ -3,7 +3,6 @@
 **Les transports de Strasbourg dans votre poche : horaires, carte, lignes et itinéraires.**
 Kumm (« viens » en alsacien) est une application Android indépendante pour le réseau CTS et les trains TER de l'Eurométropole de Strasbourg. Elle fonctionne **sans compte et sans serveur** : les horaires officiels sont enregistrés sur votre téléphone et restent consultables hors connexion.
 
-[![Dernière version](https://img.shields.io/github/v/release/Qoats/Kumm?label=derni%C3%A8re%20version&color=2e7d5b)](https://github.com/Qoats/Kumm/releases/latest)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
@@ -26,17 +25,13 @@ Kumm (« viens » en alsacien) est une application Android indépendante pour le
 - **Utiliser des widgets** sur l'écran d'accueil d'Android (arrêt favori, trajet, arrêt proche, raccourcis).
 - **Personnaliser l'apparence** : quatre thèmes (dont un contraste élevé et un thème sombre) et cinq couleurs.
 
-## Installer l'application (Android)
+## Installer ou ouvrir Kumm
 
-1. Ouvrez la [dernière version](https://github.com/Qoats/Kumm/releases/latest) depuis votre téléphone et téléchargez **`kumm.apk`**.
-2. Ouvrez le fichier. Android vous demandera d'autoriser l'installation depuis cette source : acceptez pour cette fois seulement.
-3. Les horaires théoriques CTS sont inclus et disponibles dès le premier lancement hors connexion. Une connexion permet de télécharger les horaires TER et d’actualiser les données.
+- [Application web](https://app.kumm.fr) dans un navigateur.
+- [APK Android autonome](https://github.com/Qoats/Kumm/releases/latest) dans les anciennes publications. Le code et les nouvelles compilations sont gérés sur GitLab.
+- La compilation Android Play est décrite dans [la documentation Google Play](docs/GOOGLE-PLAY.md).
 
-> **Vous avez déjà une ancienne version (0.52.x) ?** La version 0.53 est signée avec une nouvelle clé : Android refuse de la poser par-dessus. Désinstallez l'ancienne version d'abord ; vos favoris enregistrés sur le téléphone seront perdus. Les versions suivantes se mettront à jour normalement.
-
-**Mises à jour.** Quand une nouvelle version est publiée sur GitHub, Kumm vous la propose au démarrage : *Télécharger et installer*, *Plus tard* ou *Ignorer cette version*. Rien n'est téléchargé sans votre accord, et le fichier est vérifié (empreinte et signature) avant l'installation.
-
-Une version web existe aussi sur [app.kumm.fr](https://app.kumm.fr) : mêmes calculs dans le navigateur, mêmes horaires ouverts, sans compte ni serveur.
+Les horaires théoriques CTS sont intégrés dès le premier lancement sur Android. La carte, la recherche d’adresses dans l’Eurométropole et les itinéraires locaux sont accessibles hors connexion.
 
 ## Comment ça marche
 
@@ -51,10 +46,9 @@ Les fonctions qui exigent vraiment le temps réel (informations trafic, ponctual
 
 ## Vie privée
 
-- Aucun compte, aucune publicité, et aucun serveur Kumm : l'application n'envoie rien à un serveur du projet.
-- Vos favoris et vos réglages restent sur votre téléphone.
-- La recherche d’adresses dans l’Eurométropole se fait sur l’appareil. Si aucune adresse locale ne correspond et qu’une connexion est disponible, l’application peut consulter la Base Adresse Nationale. Elle contacte aussi les autres sources publiques au besoin pour les horaires, les cheminements et les mises à jour.
-- Votre position sert à afficher les arrêts proches sur l'appareil. Pour calculer un cheminement à pied ou à vélo, les coordonnées du trajet sont envoyées au service de routage OpenStreetMap.
+- L’éditeur ne collecte pas vos favoris, adresses enregistrées, réglages ni historique de navigation. Les fonctions hors ligne traitent ces informations sur l’appareil.
+- Les services en ligne reçoivent les informations nécessaires à leurs requêtes. Sur [app.kumm.fr](https://app.kumm.fr), l’hébergeur reçoit aussi les données techniques nécessaires pour servir les pages et les horaires.
+- [Politique de confidentialité](https://kumm.fr/confidentialite.html).
 
 ## Données et licences
 
@@ -79,7 +73,7 @@ npm test           # tests
 ```
 
 - Architecture Android autonome, tests et recette : [`docs/ANDROID-AUTONOME.md`](docs/ANDROID-AUTONOME.md)
-- Hébergement sur GitHub Pages (kumm.fr ici, app.kumm.fr dans le dépôt kumm-app), DNS et données ouvertes : [`docs/GITHUB-PAGES.md`](docs/GITHUB-PAGES.md)
+- Hébergement et compilation : [pipelines Kumm](https://gitlab.com/qoats-groupe/kumm/-/pipelines) et [dépôt GitLab Kumm App](https://gitlab.com/qoats-groupe/kumm-app).
 - Notes de développement, données et exploitation du serveur : [`docs/DEVELOPPEMENT.md`](docs/DEVELOPPEMENT.md)
 - Politique de confidentialité : [`docs/POLITIQUE-CONFIDENTIALITE.md`](docs/POLITIQUE-CONFIDENTIALITE.md)
 
