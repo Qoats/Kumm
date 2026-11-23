@@ -1,7 +1,7 @@
 # Kumm
 
-**Les transports de Strasbourg dans votre poche : horaires, carte, lignes et itinéraires.**
-Kumm (« viens » en alsacien) est une application Android indépendante pour le réseau CTS et les trains TER de l'Eurométropole de Strasbourg. Elle fonctionne **sans compte et sans serveur** : les horaires officiels sont enregistrés sur votre téléphone et restent consultables hors connexion.
+**Les transports de Strasbourg : horaires, carte, lignes et itinéraires.**
+Kumm (« viens » en alsacien) est une application Android indépendante pour le réseau CTS et les trains TER de l'Eurométropole de Strasbourg. Elle fonctionne **sans compte et sans serveur** : les horaires officiels sont enregistrés sur le téléphone et restent consultables hors connexion.
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -15,13 +15,13 @@ Kumm (« viens » en alsacien) est une application Android indépendante pour le
 
 > **Projet indépendant et non officiel.** Kumm n'est ni édité, ni approuvé, ni affilié à la CTS, à la SNCF ni à l'Eurométropole de Strasbourg.
 
-## Ce que vous pouvez faire
+## Fonctionnalités
 
 - **Voir les prochains passages** de tous les trams, bus et TER, à chaque arrêt, avec les horaires officiels.
 - **Suivre une ligne** : tous ses arrêts dans l'ordre, dans les deux sens, avec les terminus.
 - **Explorer la carte** : arrêts de tram, de bus et gares, parkings relais, et les véhicules en circulation, qui avancent sur leur tracé.
 - **Préparer un trajet** : adresse, arrêt ou lieu, puis itinéraire en transports avec correspondances, à pied ou à vélo.
-- **Garder vos arrêts favoris** sous la main, avec leurs prochains passages sur l'accueil, et enregistrer « Maison » et « Travail ».
+- **Retrouver les arrêts favoris** et leurs prochains passages sur l’accueil, et enregistrer les adresses « Maison » et « Travail ».
 - **Utiliser des widgets** sur l'écran d'accueil d'Android (arrêt favori, trajet, arrêt proche, raccourcis).
 - **Personnaliser l'apparence** : quatre thèmes (dont un contraste élevé et un thème sombre) et cinq couleurs.
 
@@ -46,7 +46,7 @@ Les fonctions qui exigent vraiment le temps réel (informations trafic, ponctual
 
 ## Vie privée
 
-- L’éditeur ne collecte pas vos favoris, adresses enregistrées, réglages ni historique de navigation. Les fonctions hors ligne traitent ces informations sur l’appareil.
+- L’éditeur ne collecte aucune donnée relative aux favoris, aux adresses enregistrées, aux réglages ou à l’historique de navigation. Les fonctions hors ligne traitent ces informations sur l’appareil.
 - Les services en ligne reçoivent les informations nécessaires à leurs requêtes. Sur [app.kumm.fr](https://app.kumm.fr), l’hébergeur reçoit aussi les données techniques nécessaires pour servir les pages et les horaires.
 - [Politique de confidentialité](https://kumm.fr/confidentialite.html).
 
@@ -79,4 +79,4 @@ npm test           # tests
 
 Les captures d'écran de ce README se régénèrent avec `node scripts/capture-screenshots.mjs`.
 
-Les contributions sont les bienvenues : ouvrez une *issue* pour proposer une amélioration ou signaler un problème (n'y publiez jamais de jeton ou de secret).
+Les propositions d’amélioration et les signalements passent par les tickets du projet, où toute publication de jetons ou de secrets est à proscrire.
