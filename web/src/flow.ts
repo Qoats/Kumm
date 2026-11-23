@@ -116,7 +116,7 @@ function rideStatus(p: Extract<Phase, { kind: "ride" }>): TransitStatus {
     const eta = st ? Math.max(0, st.eta) : p.start !== undefined ? Math.max(0, p.start - now) : null;
     const dep = eta !== null ? now + eta : null;
     return {
-      done: false, boarded: false, title: `Prenez le ${label}`, sub: `à ${p.from.label}`,
+      done: false, boarded: false, title: `Prendre le ${label}`, sub: `à ${p.from.label}`,
       big: eta === null ? "—" : eta < 60_000 ? "À quai" : fmtMin(eta / 1000),
       bigLabel: dep === null ? "en attente des horaires" : eta! < 60_000 ? "le véhicule arrive" : `avant le départ · ${hm(dep)}`,
       stops: shown
@@ -127,11 +127,11 @@ function rideStatus(p: Extract<Phase, { kind: "ride" }>): TransitStatus {
   const left = end ? Math.max(0, end - now) : null;
   return {
     done: false, boarded: true,
-    title: remaining !== null && remaining <= 1 ? "Descendez au prochain arrêt" : `Descendez à ${to}`,
+    title: remaining !== null && remaining <= 1 ? "Descendre au prochain arrêt" : `Descendre à ${to}`,
     sub: remaining === null ? `${label} jusqu’à ${to}` : remaining <= 1 ? to : `dans ${remaining} arrêts`,
     big: left === null ? "—" : fmtMin(left / 1000),
     bigLabel: end ? `avant ${to} · ${hm(end)}` : `jusqu’à ${to}`,
     stops: shown,
-    say: remaining === 1 ? `Descendez au prochain arrêt, ${to}` : undefined
+    say: remaining === 1 ? `Descendre au prochain arrêt, ${to}` : undefined
   };
 }

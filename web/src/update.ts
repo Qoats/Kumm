@@ -67,19 +67,19 @@ export function updateView(p: { rel: Release | null; phase: "ready" | "down" | "
   const title = p.rel ? "Mise à jour disponible" : "Mises à jour";
   const text = p.rel
     ? PLAY_UPDATES
-      ? `La version ${escText(p.rel.version)} de Kumm est disponible sur Google Play. Vous pouvez la mettre à jour maintenant ou continuer avec votre version actuelle.`
-      : `La version ${escText(p.rel.version)} de Kumm est disponible. Vous pouvez l’installer maintenant ou continuer avec votre version actuelle.`
+      ? `La version ${escText(p.rel.version)} de Kumm est disponible sur Google Play. La version actuelle reste utilisable.`
+      : `La version ${escText(p.rel.version)} de Kumm est disponible. La version actuelle reste utilisable.`
     : web
       ? "Une nouvelle version de Kumm est en ligne. Rechargez la page pour l’utiliser."
-      : PLAY_UPDATES ? "Consultez la fiche de Kumm sur Google Play." : "Consultez les dernières versions de Kumm sur GitHub.";
+      : PLAY_UPDATES ? "Consulter la fiche de Kumm sur Google Play." : "Consulter les dernières versions de Kumm sur GitHub.";
   let status = "", actions = "";
   if (p.phase === "down") {
     status = `<div class="upd-bar" role="progressbar" aria-valuenow="${p.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></div>
       <p class="upd-pct">Téléchargement… ${p.pct} %</p>`;
   } else {
-    if (p.phase === "perm") status = `<p class="upd-msg">Android demande d’autoriser Kumm à installer des applications : activez « Autoriser depuis cette source », puis revenez ici et relancez le téléchargement si vous souhaitez continuer.</p>`;
-    if (p.phase === "error") status = `<p class="upd-msg upd-err" role="alert">${escText(p.err ?? "Le téléchargement a échoué.")} Vérifiez votre connexion et réessayez.</p>`;
-    if (p.phase === "launched") status = `<p class="upd-msg">L’installateur d’Android s’est ouvert : touchez « Mettre à jour ». S’il a été fermé ou affiche « Application non installée », relancez l’installation ci-dessous.</p>`;
+    if (p.phase === "perm") status = `<p class="upd-msg">Android demande l’autorisation d’installer des applications. Pour poursuivre, activer « Autoriser depuis cette source », puis revenir dans Kumm et relancer le téléchargement.</p>`;
+    if (p.phase === "error") status = `<p class="upd-msg upd-err" role="alert">${escText(p.err ?? "Le téléchargement a échoué.")} Vérifier la connexion avant une nouvelle tentative.</p>`;
+    if (p.phase === "launched") status = `<p class="upd-msg">Dans l’installateur Android, sélectionner « Mettre à jour ». En cas de fermeture ou d’échec, l’installation peut être relancée ci-dessous.</p>`;
     const label = p.phase === "error" ? "Réessayer" : p.phase === "launched" ? "Relancer l’installation" : "Télécharger et installer";
     actions = web
       ? `<button class="onb-main" data-upd="reload">Recharger</button>`

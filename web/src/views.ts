@@ -138,7 +138,7 @@ function bikeTile(): string {
 /** Pluie maintenant ou bientôt : le tram plutôt que le vélo */
 function rainNote(): string {
   const r = rainText(weather(() => render()));
-  return r ? `<p class="wxnote">${esc(r)} : pensez au tram</p>` : "";
+  return r ? `<p class="wxnote">${esc(r)} : le tram reste une option</p>` : "";
 }
 
 /** Choix de la station Vélhop de l'accueil : la plus proche (par défaut), ou une station précise */
@@ -148,7 +148,7 @@ export function overlayBikePick(): string {
     `<button class="item${on ? " on" : ""}" data-bikest="${esc(id)}">${markerIcon("velhop", 28)}<span>${esc(name)}<br><small style="color:var(--mute)">${esc(sub)}</small></span>${on ? `<span class="ml pick">${check()}</span>` : ""}</button>`;
   return `<div class="overlay">${bar("Station Vélhop de l’accueil")}<main><div class="pad">
     <p class="src" style="margin:0 0 8px">La tuile Vélhop de l’accueil affiche les vélos disponibles à cette station.</p>
-    ${row("", "La plus proche", "Change selon votre position", !S.bikeStation)}
+    ${row("", "La plus proche", "Selon la position actuelle", !S.bikeStation)}
     <div class="sub">Toutes les stations</div>
     ${list.map(({ p, d }) => row(p.id, p.name.replace(/^Vélhop\s*/i, ""), `${p.info ? p.info + " · " : ""}${fmtDist(d)}`, S.bikeStation === p.id)).join("") || '<div class="empty">Stations en cours de chargement…</div>'}
   </div></main></div>`;
@@ -170,11 +170,11 @@ function trafficTile(): string {
 function placeTile(which: PlaceKey): string {
   const label = which === "home" ? "Maison" : ELSASS() ? "Boulot" : "Travail", icon: IconName = which === "home" ? "home" : "store";
   const p = S.places[which];
-  if (!p) return `<button class="tile tile-place empty" data-place="${which}"><h2>${ic(icon)}${label}</h2><div class="big sm">Ajouter</div><p>Votre adresse ${which === "home" ? "de la maison" : "du travail"}</p></button>`;
+  if (!p) return `<button class="tile tile-place empty" data-place="${which}"><h2>${ic(icon)}${label}</h2><div class="big sm">Ajouter</div><p>Adresse ${which === "home" ? "du domicile" : "du travail"}</p></button>`;
   const near = haversine(USER, p) < 250;
   const c = near ? null : commuteTo(which), j = c?.j;
   const first = j?.legs.find(l => l.kind !== "walk");
-  const body = near ? `<div class="big sm">Vous y êtes</div><p>${esc(p.label)}</p>`
+  const body = near ? `<div class="big sm">Destination atteinte</div><p>${esc(p.label)}</p>`
     : !c ? `<div class="big sm">…</div><p>Calcul du trajet</p>`
     : !j ? `<div class="big sm">—</div><p>${c.error ? "Trajet indisponible" : "Aucun trajet trouvé"}</p>`
     : `<div class="big">${minutes(j.duration)}<small> min</small></div><p>${first ? `${lineChip(first.line ?? "?", true)} ` : ""}<span>${hm(first ? first.start : j.start)} → ${hm(j.end)}</span></p>${tripPunct(j)}`;
@@ -237,13 +237,13 @@ export function overlayNoel(): string {
   };
   const stops = NOEL_STOPS.map(n => STOPS.find(s => s.name === n)).filter((s): s is Stop => !!s);
   return `<div class="overlay">${bar("Marché de Noël")}<main><div class="pad">
-    <div class="noelhead"><b>Le centre-ville se rejoint en tram</b><small>Pendant le marché, la Grande Île est en grande partie piétonne en journée et le stationnement y est interdit. Garez-vous dans un parking relais : le ticket P+R comprend l’aller-retour en tram pour tous les passagers de la voiture.</small></div>
+    <div class="noelhead"><b>Le centre-ville se rejoint en tram</b><small>Pendant le marché, la Grande Île est en grande partie piétonne en journée et le stationnement y est interdit. Le stationnement en parking relais est possible. Le ticket P+R comprend l’aller-retour en tram pour tous les passagers de la voiture.</small></div>
     <div class="sub">Info trafic liée au marché</div>
     ${msgs.length ? msgs.map(m => msgCard(m)).join("") : `<p class="src" style="margin:4px 0 12px">${MSG_STATE.status === "loading" ? "Chargement…" : "Aucune perturbation liée au marché annoncée par la CTS pour le moment."}</p>`}
     <div class="sub">Parkings relais</div>
     <div class="pgrp">${prs.map(prRow).join("")}</div>
     <div class="sub">Arrêts proches du marché</div>
-    <p class="src" style="margin:0 0 8px">Certains peuvent être fermés en journée pendant le marché : vérifiez l’info trafic ci-dessus.</p>
+    <p class="src" style="margin:0 0 8px">Certains peuvent être fermés en journée pendant le marché : l’info trafic ci-dessus indique les fermetures.</p>
     <div class="pgrp">${stops.map(s => `<button class="item" data-stop="${esc(s.id)}">${pinIcon()}<span>${esc(s.name)}</span><span class="ml">${s.lines.slice(0, 4).map(l => lineChip(l, true)).join("")}</span></button>`).join("")}</div>
   </div></main></div>`;
 }
@@ -259,10 +259,10 @@ export function screenHome(): string {
     ["Objets perdus", "lost", CTS_OBJETS_TROUVES], ["Aide et contact", "help", "act:help"]
   ];
   return `<div class="pad tiles">
-    <button class="tile w tile-go" data-tab="search"><h2>${ic("navigate")}Naviguer</h2><div class="big sm">${ELSASS() ? "Où on va ?" : "Où allez-vous ?"}</div><p>Tram, bus, train, vélo ou à pied, guidé jusqu’à destination</p></button>
+    <button class="tile w tile-go" data-tab="search"><h2>${ic("navigate")}Naviguer</h2><div class="big sm">Choisir une destination</div><p>Tram, bus, train, vélo ou à pied, guidé jusqu’à destination</p></button>
     ${noelTile()}
     ${placeTile("home")}${placeTile("work")}
-    ${favs || `<button class="tile w tile-empty" data-act="favs"><h2>${ic("star")}Vos arrêts</h2><p>Ajoutez vos arrêts favoris : leurs prochains passages s’afficheront ici</p></button>`}
+    ${favs || `<button class="tile w tile-empty" data-act="favs"><h2>${ic("star")}Arrêts favoris</h2><p>Les prochains passages aux arrêts favoris s’affichent ici.</p></button>`}
     ${AUTONOMOUS ? "" : trafficTile() + bikeTile()}
     <div class="tile w tile-lines"><h2>${ic("tram")}Toutes les lignes</h2><div class="chips">${networkLines().map(chipAlert).join("")}</div></div>
     ${svc.map(([label, icon, to], i) => {
@@ -303,7 +303,7 @@ export function screenSearch(): string {
     .sort((a, b) => fold(a.n!).indexOf(code) - fold(b.n!).indexOf(code) || a.n!.localeCompare(b.n!)).slice(0, 10) : [];
   const goBtn = (ref: string): string => `<button class="sgo" data-goto="${esc(ref)}" aria-label="Naviguer">${ic("navigate")}</button>`;
   const results = !q
-    ? `<div class="empty">Cherchez un arrêt, une adresse, un lieu ou un code de trajet (« terelsass830860 »), puis touchez « Naviguer » pour choisir votre itinéraire.<div class="ico">${ic("store")}${ic("bus")}${ic("parking")}${ic("bike")}${ic("clock")}</div></div>`
+    ? `<div class="empty">Rechercher un arrêt, une adresse, un lieu ou un code de trajet (« terelsass830860 »). Le bouton « Naviguer » ouvre les itinéraires disponibles.<div class="ico">${ic("store")}${ic("bus")}${ic("parking")}${ic("bike")}${ic("clock")}</div></div>`
     : (lines.length ? `<div class="sub">Lignes</div>` + lines.map(l => `<button class="item" data-line="${esc(l)}">${lineChip(l, true)}<span>${esc(dirs(l)[0])} ⇄ ${esc(dirs(l)[1])}</span></button>`).join("") : "") +
       (vehs.length ? `<div class="sub">Véhicules en circulation</div>` + vehs.map(v => `<button class="item" data-follow="${esc(v.id)}">${lineChip(v.line, true)}<span><b>${esc(v.n!)}</b><br><small style="color:var(--mute)">vers ${esc(v.dest)}${v.w ? " · au terminus" : ""}</small></span></button>`).join("") : "") +
       (stops.length ? `<div class="sub">Arrêts</div>` + stops.map(s => `<div class="srow"><button class="item" data-stop="${esc(s.id)}">${pinIcon()}<span>${esc(s.name)}</span><span class="ml">${s.lines.slice(0, 6).map(l => lineChip(l, true)).join("")}</span></button>${goBtn("stop:" + s.id)}</div>`).join("") : "") +
@@ -341,7 +341,7 @@ export function screenNearby(): string {
   const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:calc(${h} + 4px)">© OpenStreetMap, OpenMapTiles</span>`;
   return `<div class="map">
     ${background}
-    <button class="msearch" data-tab="search">${ic("search")}<span>Où allez-vous ?</span></button>
+    <button class="msearch" data-tab="search">${ic("search")}<span>Choisir une destination</span></button>
     <div class="layers">${chips}</div>
     <div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button></div>
     ${CONFIG.USE_MOCK ? "" : `<div class="tools zoom"><button data-act="zoomIn" aria-label="Zoomer">${ic("plus", 'stroke="currentColor"')}</button><button data-act="zoomOut" aria-label="Dézoomer">${ic("minus", 'stroke="currentColor"')}</button></div>`}</div>
@@ -530,7 +530,7 @@ const calculating = '<div class="empty" style="padding:24px">Calcul de l’itin�
 function tripList(): string {
   const t = TRIP, r = S.trip.mode === "transit" ? null : rainText(weather(() => render()));
   const wx = r && t && (S.trip.mode === "bike" || (t.walk.data?.duration ?? 0) > 600)
-    ? `<div class="wxbar">${esc(r)} à Strasbourg : les transports vous gardent au sec.<button class="pill" data-mode="transit">Voir les transports</button></div>` : "";
+    ? `<div class="wxbar">${esc(r)} à Strasbourg : les transports permettent de voyager à l’abri.<button class="pill" data-mode="transit">Voir les transports</button></div>` : "";
   return wx + tripResults();
 }
 
@@ -555,7 +555,7 @@ function tripResults(): string {
   if (list.length) {
     const reset = Date.now() - whenResetAt < 90_000 ? `<p class="src treset">L’heure choisie était passée : voici les horaires pour maintenant.</p>` : "";
     const fresh = `<div class="trefresh"><span>${t.transit.status === "loading" ? "Mise à jour des horaires…" : `Horaires de ${hm(t.at)}`}</span><button class="pill" data-act="replan">Actualiser</button></div>`;
-    return reset + fresh + list.map(journeyRow).join("") + `<small class="src">${AUTONOMOUS ? "Horaires théoriques · CTS / SNCF. Accès et correspondances à pied estimés ; vérifiez le cheminement." : "Horaires du réseau et temps réel : Transitous (données ouvertes)."}${t.transit.status === "error" ? " Mise à jour impossible : derniers trajets connus." : ""}</small>`;
+    return reset + fresh + list.map(journeyRow).join("") + `<small class="src">${AUTONOMOUS ? "Horaires théoriques · CTS / SNCF. Accès et correspondances à pied estimés. Une vérification du cheminement est recommandée." : "Horaires du réseau et temps réel : Transitous (données ouvertes)."}${t.transit.status === "error" ? " Mise à jour impossible : derniers trajets connus." : ""}</small>`;
   }
   if (t.transit.status === "loading") return calculating;
   const why = t.transit.status === "error"
@@ -606,12 +606,12 @@ export function screenTrips(): string {
     <div class="trail"><i class="tdot"></i><i class="tline"></i>${pin}</div>
     <div class="tinputs">
       <input id="tfrom" value="${esc(t.fromText)}" placeholder="Départ" autocomplete="off">
-      <input id="tto" value="${esc(t.toText)}" placeholder="Où voulez-vous aller ?" autocomplete="off">
+      <input id="tto" value="${esc(t.toText)}" placeholder="Destination" autocomplete="off">
     </div>
     <button class="tswap" data-act="swap" aria-label="Inverser départ et destination">${ic("swap")}</button>
   </div>`;
   if (t.sugg) return form + `<div class="pad">${suggestionsHtml()}</div>`;
-  if (!tripReady()) return form + `<div class="empty" style="padding-top:70px">Choisissez un départ (adresse ou « Ma position ») et une destination.</div>`;
+  if (!tripReady()) return form + `<div class="empty" style="padding-top:70px">Sélectionner un départ (adresse ou « Ma position ») et une destination.</div>`;
   const modes: { id: "transit" | "walk" | "bike"; icon: IconName; label: string }[] = [
     { id: "transit", icon: "tram", label: "Transports" }, { id: "walk", icon: "walk", label: "À pied" }, { id: "bike", icon: "bike", label: "Vélo" }
   ];
@@ -719,7 +719,7 @@ export function overlayStats(): string {
   const r = STATS[""], st = r?.v as NetStats | undefined;
   let body: string;
   if (!r) body = `<div class="empty">Chargement…</div>`;
-  else if (!st?.lines.length) body = `<div class="empty">${r.failed ? "Statistiques indisponibles pour le moment." : "Pas encore assez de passages mesurés : revenez dans quelques heures."}</div>`;
+  else if (!st?.lines.length) body = `<div class="empty">${r.failed ? "Statistiques indisponibles pour le moment." : "Données insuffisantes pour le moment. De nouveaux passages seront mesurés au cours des prochaines heures."}</div>`;
   else {
     const all = st.lines.reduce((a, x) => ({ n: a.n + x.n, ok: a.ok + (x.onTime * x.n) / 100, late: a.late + (x.late * x.n) / 100 }), { n: 0, ok: 0, late: 0 });
     const trams = st.lines.filter(x => isTram(x.line)), buses = st.lines.filter(x => !isTram(x.line));
@@ -754,7 +754,7 @@ function reportsBlock(stopId: string): string {
   const rows = items.map(r => {
     const k = REPORT_KINDS.find(x => x[0] === r.kind);
     if (!k) return "";
-    return `<div class="rep${r.shown ? "" : " pending"}">${ic(k[1])}<span><b>${esc(k[2])}</b><small>${r.shown ? `Signalé par ${r.n} voyageurs · ${ago(r.since)}` : "Votre signalement : affiché pour tous dès qu’un autre voyageur le confirme"}</small>
+    return `<div class="rep${r.shown ? "" : " pending"}">${ic(k[1])}<span><b>${esc(k[2])}</b><small>${r.shown ? `Signalé par ${r.n} voyageurs · ${ago(r.since)}` : "Signalement visible après confirmation par un autre voyageur"}</small>
       <span class="rb"><button class="pill" data-rep="${r.kind}|yes">Toujours vrai</button><button class="pill" data-rep="${r.kind}|no">C’est réglé</button></span></span></div>`;
   }).join("");
   const picker = o?.rep ? `<div class="reppick"><b>Quel problème ?</b>${REPORT_KINDS.map(([k, icon, label]) => `<button class="item" data-rep="${k}|new">${ic(icon)}<span>${esc(label)}</span></button>`).join("")}
@@ -834,11 +834,11 @@ const act = (a: string, label: string, sub: string, icon: IconName): string =>
 /** « Mon compte » : Kumm ne demande aucun compte ; tout reste sur le téléphone. Le compte Badgéo se gère chez la CTS. */
 export function overlayAccount(): string {
   return `<div class="overlay">${bar("Mon compte")}<main><div class="pad">
-    <div class="box" style="display:block;margin-bottom:16px"><b>Pas besoin de compte</b><p style="margin:6px 0 0;color:var(--mute)">Vos favoris, vos alertes et vos réglages restent sur ce téléphone. Kumm ne demande ni nom, ni adresse e-mail, ni mot de passe.</p></div>
+    <div class="box" style="display:block;margin-bottom:16px"><b>Pas besoin de compte</b><p style="margin:6px 0 0;color:var(--mute)">Les favoris, les alertes et les réglages restent sur l’appareil. Kumm ne demande ni nom, ni adresse e-mail, ni mot de passe.</p></div>
     ${act("favs", "Mes arrêts favoris", `${S.fav.length} arrêt${S.fav.length > 1 ? "s" : ""} affiché${S.fav.length > 1 ? "s" : ""} à l’accueil`, "heart")}
     ${act("prefs", "Alertes et réglages", S.alerts.enabled ? "Alertes trafic activées" : "Thème, alertes trafic, présentation", "sliders")}
     <div class="sub">Compte CTS (carte Badgéo, abonnements)</div>
-    ${ext(isIOS() ? CTS_APP_IOS : CTS_APP_ANDROID, "Application officielle CTS", "Votre compte, vos titres et votre carte Badgéo", "ticket")}
+    ${ext(isIOS() ? CTS_APP_IOS : CTS_APP_ANDROID, "Application officielle CTS", "Compte CTS, titres de transport et carte Badgéo", "ticket")}
   </div></main></div>`;
 }
 
@@ -847,7 +847,7 @@ export function overlayHelp(): string {
   const qa: [string, string][] = [
     ["Les horaires sont-ils en temps réel ?", !CONFIG.CTS_REALTIME ? "Les horaires CTS et TER sont théoriques, issus des GTFS officiels. Le temps réel est bientôt disponible." : "Oui quand la CTS ou la SNCF les publient en temps réel (petit signal à côté des minutes) ; sinon ce sont les horaires prévus."],
     ["La position des trams, bus et trains est-elle un GPS ?", "Non : elle est estimée d’après les horaires. Quand un voyageur partage son trajet, la position devient réelle pour tout le monde."],
-    ["Comment aller quelque part ?", "Cherchez un arrêt, une adresse ou un lieu dans Recherche, puis touchez « Naviguer » : transports, à pied ou à vélo."],
+    ["Comment aller quelque part ?", "Rechercher un arrêt, une adresse ou un lieu puis sélectionner « Naviguer » pour afficher les itinéraires en transports, à pied ou à vélo."],
     ["Kumm vend-il des billets ?", "Non. Les titres de transport s’achètent dans l’application officielle de la CTS, en agence ou dans les points de vente."],
     ["Mes données sont-elles collectées ?", "Non : pas de compte, pas de publicité, pas de pistage. Le détail est dans la page confidentialité."]
   ];
@@ -872,7 +872,7 @@ export function overlayWidget(): string {
   let body = "";
   if (w.type === "poi") {
     const list = POIS.filter(p => (p.kind === "velhop" || p.kind === "pr") && (!q || fold(p.name).includes(q))).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 60);
-    body = search("Station Vélhop ou parking relais…") + `<p style="color:var(--mute);margin-top:0">Choisissez la station ou le parking à afficher sur l’écran d’accueil.</p>` +
+    body = search("Station Vélhop ou parking relais…") + `<p style="color:var(--mute);margin-top:0">Sélectionner la station ou le parking à afficher sur l’écran d’accueil.</p>` +
       (list.map(p => `<button class="item" data-wpick="poi:${esc(p.id)}">${markerIcon(p.kind, 26)}<span>${esc(p.name)}<br><small style="color:var(--mute)">${esc(p.info ?? KINDS[p.kind].label)}</small></span></button>`).join("") || `<div class="empty">Aucun résultat</div>`);
   } else if (w.stop && w.deps && w.type === "stop") {
     // arrêt favori : une ou plusieurs directions (aucune cochée = toutes)
@@ -882,13 +882,13 @@ export function overlayWidget(): string {
       `<button class="go" data-wpick="done:1" style="width:100%;margin-top:16px">${sel.length ? `Valider (${sel.length} direction${sel.length > 1 ? "s" : ""})` : "Afficher toutes les directions"}</button>`;
   } else if (w.stop && w.deps) {
     const s = stopById(w.stop);
-    body = `<p style="color:var(--mute);margin-top:0">${esc(s?.name ?? "")} : choisissez la ligne et la direction.</p>` +
-      (w.deps.map((d, i) => `<button class="item" data-wpick="line:${i}">${lineChip(d.line, true)}<span>vers <b>${esc(d.dest)}</b></span></button>`).join("") || `<div class="empty">Aucun passage à cet arrêt pour le moment : réessayez plus tard ou choisissez un autre arrêt.</div>`);
+    body = `<p style="color:var(--mute);margin-top:0">${esc(s?.name ?? "")} : sélectionner la ligne et la direction.</p>` +
+      (w.deps.map((d, i) => `<button class="item" data-wpick="line:${i}">${lineChip(d.line, true)}<span>vers <b>${esc(d.dest)}</b></span></button>`).join("") || `<div class="empty">Aucun passage à cet arrêt pour le moment : une nouvelle tentative ou la sélection d’un autre arrêt est possible.</div>`);
   } else {
     const favs = S.fav.map(stopById).filter((s): s is Stop => !!s && (!q || fold(s.name).includes(q)));
     const others = q ? STOPS.filter(s => !S.fav.includes(s.id) && fold(s.name).includes(q)).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 50) : [];
     const row = (s: Stop): string => `<button class="item" data-wpick="stop:${esc(s.id)}">${pinIcon()}<span>${esc(s.name)}</span><span class="ml">${s.lines.slice(0, 5).map(l => lineChip(l, true)).join("")}</span></button>`;
-    body = search("Rechercher un arrêt…") + `<p style="color:var(--mute);margin-top:0">${w.type === "stop" ? "Choisissez l’arrêt, puis les directions à afficher." : "Choisissez votre arrêt de départ, puis la ligne et la direction."}</p>` +
+    body = search("Rechercher un arrêt…") + `<p style="color:var(--mute);margin-top:0">${w.type === "stop" ? "Sélectionner l’arrêt, puis les directions à afficher." : "Sélectionner l’arrêt de départ, puis la ligne et la direction."}</p>` +
       (favs.length ? `<div class="sub">Mes favoris</div>${favs.map(row).join("")}` : "") +
       (others.length ? `<div class="sub">Arrêts</div>${others.map(row).join("")}` : "") +
       (!favs.length && !others.length ? `<div class="empty">${q ? "Aucun arrêt trouvé" : "Tapez le nom d’un arrêt"}</div>` : "");
@@ -905,7 +905,7 @@ export function overlayFavs(): string {
   const all = STOPS.filter(s => !S.fav.includes(s.id) && (!q || fold(s.name).includes(q))).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return `<div class="overlay">${bar("Mes arrêts favoris")}<main><div class="pad">
     <div class="search" style="margin-bottom:12px"><input id="fq" value="${esc(S.favQ)}" placeholder="Rechercher un arrêt…" autocomplete="off" enterkeyhint="search"><span class="go">${ic("search")}</span></div>
-    <p style="color:var(--mute);margin-top:0">Touchez le cœur pour afficher un arrêt dans « Prochains passages ».</p>
+    <p style="color:var(--mute);margin-top:0">Le cœur ajoute l’arrêt à « Prochains passages ».</p>
     ${mine.length && !q ? `<div class="sub">Mes favoris</div>${mine.map(row).join("")}` : ""}
     <div class="sub">${q ? "Résultats" : "Tous les arrêts"}</div>
     ${all.length ? all.slice(0, FAV_MAX).map(row).join("") : `<div class="empty">Aucun arrêt pour « ${esc(S.favQ)} »</div>`}
@@ -973,7 +973,7 @@ export function arrivalPicker(p: { line: string; dest: string; at: number; times
   return `<div class="modal"><div class="dlg arrdlg"><h4>${lineChip(p.line, true)} vers ${esc(p.dest)}</h4>
     ${which ? `<p>Passage :</p>${which}` : ""}
     <p>Passage à <b>${hm(p.at)}</b> (dans ${Math.max(0, left)} min), suivi en temps réel. Me prévenir :</p>
-    <div class="leads">${leads}</div><small class="src">avant le passage${left <= 1 ? " · trop proche : choisissez un passage suivant" : ""}</small>
+    <div class="leads">${leads}</div><small class="src">avant le passage${left <= 1 ? " · passage trop proche. Sélectionner un passage suivant" : ""}</small>
     <div class="bt">${on ? '<button data-arrlead="del">Annuler l’alerte</button>' : ""}<button data-arrlead="x">Fermer</button></div></div></div>`;
 }
 
@@ -1007,10 +1007,10 @@ export function departureBoard(name: string, list: StopDeparture[], max = 16, st
 export function contremarqueInfo(): { t: string; p: string; b: string[] } {
   const gares = TER_STATIONS_EMS.filter(s => CONTREMARQUE_TER.has(s.uic)).map(s => esc(s.name)).join(", ");
   return {
-    t: "Le TER avec votre carte Badgéo",
-    p: `Avec un abonnement CTS et la <b>contremarque TER</b>, vous voyagez en TER entre les gares de l’Eurométropole sans acheter de billet de train.
+    t: "Le TER avec la carte Badgéo",
+    p: `Avec un abonnement CTS et la <b>contremarque TER</b>, les trajets en TER entre les gares de l’Eurométropole sont inclus.
       <br><br><b>Gares concernées :</b> ${gares}.
-      <br><br><b>Pour l’obtenir :</b> gratuite pour les habitants de l’Eurométropole, dans l’espace client CTS (« Voyager sur TER sans surcoût ») ou en agence, avec un justificatif de domicile et votre carte Badgéo. Elle dure autant que votre abonnement.
+      <br><br><b>Pour l’obtenir :</b> gratuite pour les habitants de l’Eurométropole, dans l’espace client CTS (« Voyager sur TER sans surcoût ») ou en agence, avec un justificatif de domicile et la carte Badgéo. Sa validité correspond à celle de l’abonnement.
       <br><br>* Pas valable vers Kehl ni au-delà de l’Eurométropole. Sans abonnement : ticket Alsa+ 24H EMS. Conditions de la CTS, à vérifier sur son site.`,
     b: ["OK"]
   };
@@ -1129,7 +1129,7 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui, tiny = false): string {
     const chip = (l: string): string => `<span class="mc" style="background:${COLORS[l]};color:${lineText(l)}">${l}</span>`;
     return `<div class="mini ui-${ui}${th === "contrast" ? " hc" : ""}" style="${vars}" aria-hidden="true">
       <div class="m-head"><span><small>Mardi 28 octobre</small><b>Bonsoir</b></span><i></i><i></i></div>
-      <div class="m-go"><small>NAVIGUER</small><b>Où allez-vous ?</b></div>
+      <div class="m-go"><small>NAVIGUER</small><b>Choisir une destination</b></div>
       <div class="m-row"><div class="m-tile"><b>★ Homme de Fer</b><p>${chip("A")}<span>Illkirch</span><em>2′</em></p><p>${chip("D")}<span>Kehl</span><em>5′</em></p></div>
         <div class="m-tile"><b>★ République</b><p>${chip("B")}<span>Hoenheim</span><em>3′</em></p><p>${chip("E")}<span>Robertsau</span><em>6′</em></p></div></div>
       ${STATIC_SITE ? "" : `<div class="m-row"><div class="m-tile m-alert"><b>INFO TRAFIC</b><p><span>Ligne C : travaux</span></p></div><div class="m-tile m-bike"><b>VÉLHOP</b><p class="m-n">7 <span>vélos</span></p></div></div>`}

@@ -2,8 +2,8 @@ import { AUTONOMOUS } from "./local";
 /**
  * Alertes de descente pendant une navigation (« Naviguer », puis un itinéraire en transports, flow.ts). Pour chaque étape en
  * tram ou en bus, Kumm retrouve la course à prendre (ligne, arrêt de montée, arrêt de descente, heure) puis :
- * - avant de monter : rappel « Pensez à valider votre titre » quand le véhicule arrive (2 min avant) ;
- * - à bord : prévenu 5 arrêts avant la descente, puis à 2 arrêts (vibration), puis « Descendez au prochain arrêt » ;
+ * - avant de monter : rappel « Valider le titre » quand le véhicule arrive (2 min avant) ;
+ * - à bord : prévenu 5 arrêts avant la descente, puis à 2 arrêts (vibration), puis « Descendre au prochain arrêt » ;
  * - correspondance : l'étape suivante est suivie à son tour ; véhicule manqué : le suivant de la même ligne ;
  * - à bord, la position du téléphone, sans identifiant, améliore la position et la vitesse du véhicule pour tout le monde.
  * Sur Android, un service natif (android-src/TripService.java) fait tout cela même écran éteint. Ailleurs (version web),
@@ -103,7 +103,7 @@ async function startJourney(d: TripDetail, board: number, alight: number): Promi
   if (j.native) endSharingQuietly();
   S.journey = j;
   render();
-  toast(`Alertes de descente : Kumm vous préviendra 5 arrêts avant ${d.calls[alight].name}`);
+  toast(`Alertes de descente : Alerte programmée 5 arrêts avant ${d.calls[alight].name}`);
   tick();
 }
 
@@ -153,12 +153,12 @@ function state(j: Journey, now = Date.now()): { boarded: boolean; remaining: num
 
 function bannerText(j: Journey): string {
   const s = state(j), to = j.detail.calls[j.alight].name;
-  if (!s.boarded) return "Pensez à valider votre titre de transport";
-  return s.remaining <= 1 ? `Descendez au prochain arrêt : ${to}` : `Plus que ${s.remaining} arrêts · descente à ${to}`;
+  if (!s.boarded) return "Valider le titre de transport";
+  return s.remaining <= 1 ? `Descendre au prochain arrêt : ${to}` : `Plus que ${s.remaining} arrêts · descente à ${to}`;
 }
 
 /* ---------- bandeau : apparaît, fait défiler son texte une fois, puis se cache ----------
-   Avant de monter, quand le véhicule arrive : « Pensez à valider votre titre », avec « OK » touchable au bout de 5 s. Puis à
+   Avant de monter, quand le véhicule arrive : « Valider le titre », avec « OK » touchable au bout de 5 s. Puis à
    5, 2 et 1 arrêts de la descente (sans bouton, il se cache seul) ; à 2 et à 1 arrêt, le téléphone vibre.
    Il est hors de la page (#app) : les redessins ne relancent pas le défilement. */
 let banner: HTMLElement | null = null, hideTimer = 0, okTimer = 0;

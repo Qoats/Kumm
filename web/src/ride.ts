@@ -96,7 +96,7 @@ export function answerRide(yes: boolean): void {
   sharing = { id: p.id, started: Date.now(), lastSent: 0, misses: 0 };
   S.riding = p;
   render();
-  toast(`Merci ! Votre trajet dans le ${lineLabel(p.line)} est partagé`);
+  toast(`Trajet partagé sur la ligne ${lineLabel(p.line)}`);
   if (last) share(last, null);
 }
 
@@ -135,7 +135,7 @@ function share(here: { lat: number; lon: number; t: number }, speed: number | nu
   }).then(r => {
     if (r.status === 404) return stopSharing("Terminus atteint : partage du trajet terminé, merci !");
     // position éloignée du trajet 3 fois de suite : la personne est descendue
-    if (r.status === 409) { if (++s.misses >= 3) stopSharing("Vous avez quitté le trajet : partage arrêté"); return; }
+    if (r.status === 409) { if (++s.misses >= 3) stopSharing("Trajet quitté. Partage arrêté."); return; }
     if (r.ok) s.misses = 0;
   }).catch(() => { /* hors ligne : nouvel essai à la position suivante */ });
 }
@@ -143,9 +143,9 @@ function share(here: { lat: number; lon: number; t: number }, speed: number | nu
 /** Bandeaux affichés en haut de l'écran : la question, puis le partage en cours */
 export function rideBanner(): string {
   const p = S.ridePrompt, r = S.riding;
-  if (p) return `<div class="ride" role="dialog" aria-label="Êtes-vous dans ce véhicule ?">
-      <b>Êtes-vous dans le ${lineLabel(p.line)} vers ${escText(p.dest)} ?</b>
-      <small>En partageant votre trajet, votre position (sans nom ni identifiant) améliore la position et les horaires de ce véhicule pour tout le monde, jusqu’à votre descente.</small>
+  if (p) return `<div class="ride" role="dialog" aria-label="Confirmer la présence dans le véhicule">
+      <b>Confirmer la présence dans le ${lineLabel(p.line)} vers ${escText(p.dest)} ?</b>
+      <small>Le partage transmet la position sans nom ni identifiant jusqu’à la descente pour améliorer les données de ce véhicule.</small>
       <div class="ride-bt"><button class="onb-main" data-ride="yes">Oui, partager mon trajet</button><button class="onb-sec" data-ride="no">Non</button></div></div>`;
   if (r) return `<div class="ride sharing"><span class="ride-dot"></span><span>Trajet partagé · ${lineLabel(r.line)} vers ${escText(r.dest)}</span><button data-ride="stop">Arrêter</button></div>`;
   return "";
