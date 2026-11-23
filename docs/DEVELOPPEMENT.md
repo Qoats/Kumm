@@ -7,7 +7,7 @@ Application web et Android pour le réseau de transports de Strasbourg : horaire
 > **Projet indépendant, non officiel.** Kumm n'est ni édité, ni approuvé, ni affilié à la CTS ni à l'Eurométropole de Strasbourg. Le logo et le nom sont propres au projet.
 
 ## Mettre en ligne pour le grand public
-Sur un VPS : **`DEPLOIEMENT-VPS.md`** (Docker + Caddy, HTTPS automatique, site vitrine sur `kumm.fr`, application sur `app.kumm.fr`). Voir aussi **`MISE-EN-LIGNE.md`** (hébergement, variables, supervision, services à remplacer, liste de contrôle, Play Store) et le modèle **`POLITIQUE-CONFIDENTIALITE.md`**. Le serveur expose `/health` pour la supervision ; son fonctionnement en charge (cache, secours, limites, compression) y est décrit.
+Le déploiement public utilise [GitLab Pages](GITLAB-PAGES.md). Pour une instance avec serveur sur un VPS : **`DEPLOIEMENT-VPS.md`** (Docker + Caddy, HTTPS automatique, site vitrine sur `kumm.fr`, application sur `app.kumm.fr`). Voir aussi **`MISE-EN-LIGNE.md`** (hébergement, variables, supervision, services à remplacer, liste de contrôle, Play Store) et le modèle **`POLITIQUE-CONFIDENTIALITE.md`**. Le serveur expose `/health` pour la supervision ; son fonctionnement en charge (cache, secours, limites, compression) y est décrit.
 
 ## Horaires CTS et autorisation SIRI Lite
 
@@ -19,7 +19,7 @@ Le temps réel est désactivé par défaut. Après autorisation, définir `CTS_M
 - Ne mettez **jamais** de jeton dans le code, un fichier d'exemple, une capture d'écran ou un message de commit. Le jeton vit dans `.env` (poste local) ou dans les variables d'environnement de l'hébergeur.
 - Avant chaque publication : `npm run check:secrets` (cherche jetons, clés privées et fichiers sensibles ; code de sortie 1 si quelque chose est trouvé).
 - Si un jeton a été publié, même quelques minutes : **supprimez-le sur le portail CTS et générez-en un nouveau**. Effacer le fichier ou le commit ne suffit pas, l'historique reste lisible.
-- Sur GitHub : Settings → Code security → activez *Secret scanning* et *Push protection*.
+
 - Un serveur public est protégé par une **limite de requêtes par adresse** (`RATE_LIMIT_PER_MIN`, 600 par défaut) et ne relaie qu'une liste fixe de services. La page `/diag` n'existe que si `ENABLE_DIAG=1` : ne l'activez pas sur un serveur public.
 - Android ne contient plus d’adresse de serveur Kumm ni de jeton CTS : les horaires sont lus dans les GTFS officiels enregistrés sur le téléphone.
 
@@ -56,7 +56,7 @@ Node 22.12 ou plus récent. Dans PowerShell, utilisez `npm.cmd` si `npm` est blo
 
 L’application conserve l’interface Capacitor, ses thèmes, son identifiant `fr.kumm.app` et ses données utilisateur. Elle télécharge directement les GTFS officiels CTS / SNCF, conserve les horaires théoriques sur le téléphone et les recalcule toutes les 30 secondes au premier plan. Aucune instance Kumm n’est nécessaire. Les fonctions temps réel affichent « Bientôt disponible ».
 
-La synchronisation utilise ETag / Last-Modified, un bouton manuel et une tâche Android quotidienne. Les dernières données valides restent disponibles hors connexion. Les fonds de carte, adresses et itinéraires piétons/vélo détaillés utilisent directement leurs services publics avec Internet. Le calcul local des correspondances utilise des cheminements à pied estimés ; la garantie d’accessibilité hors ligne reste à compléter.
+Les horaires CTS sont embarqués à la compilation. Android vérifie les mises à jour en arrière-plan quand le réseau est disponible, avec un intervalle de 20 minutes entre les contrôles réussis. Les dernières données valides restent accessibles hors connexion. L’Eurométropole dispose d’un fond de carte, d’un index d’adresses et d’un graphe de cheminements embarqués. Le calcul local des correspondances utilise des cheminements à pied estimés ; la garantie d’accessibilité hors ligne reste à compléter.
 
 Avec Node 22.12+, JDK 21 et SDK Android 36 :
 
@@ -70,7 +70,7 @@ npm run build:android
 
 `VERSION_CODE` doit être supérieur à celui de l’installation existante. Les fichiers debug servent aux tests ; ils ne remplacent pas une version de diffusion signée avec une autre clé. Pour une compilation sideload, choisir `sideload` et définir `VITE_SIDELOAD_UPDATES=1` pendant `npm run build:android`.
 
-Le workflow « APK Android » produit APK de revue et AAB Play non signé. La préparation manuelle d’une diffusion sideload sur `main` réutilise les secrets de signature existants et crée une **GitHub Release en brouillon**. Les mises à jour sont facultatives : accepter, reporter ou ignorer. Les installations Play utilisent Google Play. La branche `apk` est conservée comme référence de première migration.
+[GitLab CI](https://gitlab.com/qoats-groupe/kumm/-/pipelines) produit les fichiers de revue et prépare les releases sideload signées. La publication d’un APK autonome passe par un job manuel. Les installations Play se mettent à jour via Google Play.
 
 Architecture, sources, tests et recette avant diffusion : [Android autonome](ANDROID-AUTONOME.md). Préparation Play : [Google Play](GOOGLE-PLAY.md).
 

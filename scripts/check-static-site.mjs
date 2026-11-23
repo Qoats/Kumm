@@ -1,4 +1,4 @@
-// Parcours fonctionnels du site statique (GitHub Pages) : aucune API Kumm, aucun serveur, horaires ouverts uniquement.
+// Parcours fonctionnels du site statique (GitLab Pages) : aucune API Kumm, aucun serveur, horaires ouverts uniquement.
 // Prérequis : npm run build:pages puis node scripts/serve-static.mjs dist/pages 4173
 // Usage : node scripts/check-static-site.mjs [http://127.0.0.1:4173]
 import assert from "node:assert/strict";
