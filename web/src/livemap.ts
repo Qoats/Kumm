@@ -116,7 +116,7 @@ function create(): void {
   map.on("zoomend", () => { zooming = false; freezeGlide(); });
   me = L.marker([USER.lat, USER.lon], {
     icon: L.divIcon({ html: '<div class="me-dot"></div>', className: "lm-icon", iconSize: [22, 22], iconAnchor: [11, 11] }),
-    interactive: false, keyboard: false, zIndexOffset: 1000, title: "Votre position"
+    interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
   }).addTo(map);
   map.on("moveend", sync);
   map.on("click", e => {

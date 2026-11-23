@@ -111,7 +111,7 @@ export function startTransitNav(o: TransitOptions): void {
     <div id="nv-end" hidden></div>
     <div class="nt-sheet">
       <div class="nt-count"><b id="nt-big"></b><span id="nt-label"></span></div>
-      <div class="nt-valid" id="nt-valid">${TICKET}<span>Pensez à valider votre titre de transport</span></div>
+      <div class="nt-valid" id="nt-valid">${TICKET}<span>Valider le titre de transport</span></div>
       <ol class="nt-stops" id="nt-stops"></ol>
       <div class="nt-acts"><button id="nv-quit">Quitter</button></div>
     </div>`;
@@ -131,11 +131,11 @@ export function startTransitNav(o: TransitOptions): void {
     if (finished) return;
     finished = true;
     if (o.next) { o.next(); return; }
-    $("nt-title").textContent = `Vous êtes arrivé : ${o.dest.label}`;
+    $("nt-title").textContent = `Destination atteinte : ${o.dest.label}`;
     $("nt-sub").textContent = "";
     const end = $("nv-end");
     end.hidden = false;
-    end.innerHTML = `<b>${esc(o.title)}</b><p>Vous êtes arrivé à destination.</p><div class="nv-acts"><button class="nv-done">Terminer</button></div>`;
+    end.innerHTML = `<b>${esc(o.title)}</b><p>Destination atteinte.</p><div class="nv-acts"><button class="nv-done">Terminer</button></div>`;
     (end.querySelector(".nv-done") as HTMLElement).onclick = stopNav;
   }
 
@@ -191,7 +191,7 @@ export function startTransitNav(o: TransitOptions): void {
 export function startNav(o: NavOptions): void {
   const mode = o.route.mode ?? "walk";
   if (o.route.distance > MAX_KM[mode] * 1000) {
-    toast(`Trajet de ${fmtDist(o.route.distance)} : trop long pour un guidage ${mode === "bike" ? "à vélo" : "à pied"}. Vérifiez votre position.`);
+    toast(`Trajet de ${fmtDist(o.route.distance)} : trop long pour un guidage ${mode === "bike" ? "à vélo" : "à pied"}. Vérification de la position nécessaire.`);
     return;
   }
   stopNav();
@@ -232,14 +232,14 @@ export function startNav(o: NavOptions): void {
     if (finished) return;
     finished = true;
     // navigation de bout en bout : arrivé à l'arrêt (ou à la correspondance), on enchaîne sur l'étape suivante
-    if (o.next) { speak(`Vous êtes arrivé : ${o.dest.label}`); o.next(); return; }
-    $("nv-text").textContent = `Vous êtes arrivé : ${o.dest.label}`;
+    if (o.next) { speak(`Destination atteinte : ${o.dest.label}`); o.next(); return; }
+    $("nv-text").textContent = `Destination atteinte : ${o.dest.label}`;
     $("nv-dist").textContent = "";
     $("nv-arrow").textContent = "⚑";
-    speak("Vous êtes arrivé");
+    speak("Destination atteinte");
     const end = $("nv-end");
     end.hidden = false;
-    end.innerHTML = `<b>${esc(o.title)}</b><p>${o.endHtml ?? "Vous êtes arrivé à destination."}</p><div class="nv-acts"></div>`;
+    end.innerHTML = `<b>${esc(o.title)}</b><p>${o.endHtml ?? "Destination atteinte."}</p><div class="nv-acts"></div>`;
     const acts = end.querySelector(".nv-acts") as HTMLElement;
     for (const a of o.actions ?? []) {
       const b = document.createElement("button");
@@ -262,7 +262,7 @@ export function startNav(o: NavOptions): void {
     if (dRoute < 150) wasOnRoute = true;
     if (!wasOnRoute) {
       $("nv-arrow").textContent = "↑";
-      $("nv-text").textContent = "Rejoignez le départ de l’itinéraire";
+      $("nv-text").textContent = "Rejoindre le départ de l’itinéraire";
       $("nv-dist").textContent = fmtDist(haversine(p, { lon: route.coords[0][0], lat: route.coords[0][1] }));
       return;
     }
@@ -282,7 +282,7 @@ export function startNav(o: NavOptions): void {
     for (let j = idx; j < steps.length; j++) remaining += steps[j].distance;
     $("nv-eta").textContent = fmtMin(remaining / currentSpeed);
     $("nv-rem").textContent = `${fmtDist(remaining)} · ${arrival(remaining / currentSpeed)}`;
-    if (d < 80 && !spoken.has(idx)) { spoken.add(idx); speak(`Dans ${Math.round(d / 10) * 10} mètres, ${isEnd ? "votre destination" : next.text}`); }
+    if (d < 80 && !spoken.has(idx)) { spoken.add(idx); speak(`Dans ${Math.round(d / 10) * 10} mètres, ${isEnd ? "la destination" : next.text}`); }
 
     // hors itinéraire : recalcul depuis la position actuelle
     offCount = dRoute > 60 ? offCount + 1 : 0;
@@ -300,7 +300,7 @@ export function startNav(o: NavOptions): void {
   if ("geolocation" in navigator) {
     watchId = navigator.geolocation.watchPosition(
       pos => onPos({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      () => { if (!wasOnRoute) { $("nv-text").textContent = "Position indisponible : activez la localisation"; $("nv-dist").textContent = ""; } },
+      () => { if (!wasOnRoute) { $("nv-text").textContent = "Position indisponible. La localisation doit être activée."; $("nv-dist").textContent = ""; } },
       { enableHighAccuracy: true, maximumAge: 2000 }
     );
   }

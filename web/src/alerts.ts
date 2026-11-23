@@ -50,7 +50,7 @@ export async function askPermission(): Promise<boolean> {
       const r = await P.requestPermissions();
       if (r.receive !== "granted") return false;
       // canal Android « Alertes trafic » (son, bannière) : utilisé par le serveur pour chaque alerte
-      await P.createChannel({ id: "alertes", name: "Alertes trafic", description: "Perturbations sur vos lignes", importance: 4, visibility: 1 }).catch(() => {});
+      await P.createChannel({ id: "alertes", name: "Alertes trafic", description: "Perturbations sur les lignes suivies", importance: 4, visibility: 1 }).catch(() => {});
       return true;
     }
     if (!("Notification" in window)) return false;
@@ -138,7 +138,7 @@ function saveArrivals(list: ArrivalAlert[]): void {
  */
 export async function addArrival(a: ArrivalAlert, onWebFire: (a: ArrivalAlert) => void): Promise<void> {
   if (AUTONOMOUS) throw Error("Bientôt disponible");
-  if (!(await askPermission())) throw new Error("Notifications refusées : autorisez-les pour Kumm dans les réglages du téléphone");
+  if (!(await askPermission())) throw new Error("Notifications refusées. Autorisation possible dans les réglages du téléphone.");
   if (NATIVE) {
     if (!PUSH_READY) throw new Error("Notifications indisponibles dans cette version de l'application");
     const r = await fetch(url("/api/arrival"), { method: "POST", headers: { "Content-Type": "application/json" },

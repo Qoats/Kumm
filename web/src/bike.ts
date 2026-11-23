@@ -15,7 +15,7 @@ export interface BikeRoute {
 
 const toSteps = (r: OsrmRoute): WalkRoute["steps"] =>
   r.legs.flatMap(l => l.steps).map(s => ({
-    text: s.name ? `Suivez ${s.name}` : "Continuez",
+    text: s.name ? `Suivre ${s.name}` : "Continuer",
     type: s.maneuver.type, modifier: s.maneuver.modifier, distance: s.distance,
     lat: s.maneuver.location[1], lon: s.maneuver.location[0]
   }));

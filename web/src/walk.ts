@@ -16,15 +16,15 @@ const DIR: Record<string, string> = {
 export function stepText(type: string, modifier: string | undefined, name: string | undefined, exit?: number): string {
   const on = name ? ` sur ${name}` : "";
   const dir = modifier ? DIR[modifier] : undefined;
-  if (type === "depart") return `Partez${on}`;
-  if (type === "arrive") return "Vous êtes arrivé";
+  if (type === "depart") return `Partir${on}`;
+  if (type === "arrive") return "Destination atteinte";
   if (type === "roundabout" || type === "rotary") {
-    return exit ? `Au rond-point, prenez la ${exit}${exit === 1 ? "re" : "e"} sortie${on}` : `Prenez le rond-point${on}`;
+    return exit ? `Au rond-point, prendre la ${exit}${exit === 1 ? "re" : "e"} sortie${on}` : `Prendre le rond-point${on}`;
   }
-  if (modifier === "uturn") return "Faites demi-tour";
-  if (dir) return `Tournez ${dir}${on}`;
-  if (type === "turn" || type === "end of road" || type === "fork") return `Continuez tout droit${on}`;
-  return `Continuez${on}`;
+  if (modifier === "uturn") return "Faire demi-tour";
+  if (dir) return `Tourner ${dir}${on}`;
+  if (type === "turn" || type === "end of road" || type === "fork") return `Continuer tout droit${on}`;
+  return `Continuer${on}`;
 }
 
 export function arrowFor(step: WalkStep): string {

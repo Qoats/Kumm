@@ -323,11 +323,11 @@ app.addEventListener("click", e => {
     if (d.arrlead === "del") {
       void removeArrival(a)
         .then(() => { toast("Alerte annulée"); render(); })
-        .catch(() => toast("Impossible d’annuler l’alerte. Réessayez."));
+        .catch(() => toast("Impossible d’annuler l’alerte. Nouvelle tentative possible."));
       return;
     }
     void addArrival(a, x => { toast(`${x.line} vers ${x.dest} : passage dans ${x.lead} min`); render(); })
-      .then(() => { toast(`Kumm vous préviendra ${a.lead} min avant le passage du ${a.line}`); render(); })
+      .then(() => { toast(`Alerte programmée ${a.lead} min avant le passage du ${a.line}`); render(); })
       .catch(e => toast(e instanceof Error ? e.message : "Alerte impossible"));
     return;
   }
@@ -494,7 +494,7 @@ async function changeAlerts(what: string): Promise<void> {
   if (what === "works") { a.works = !a.works; saveAlerts(a); await apply(); render(); return; }
   if (a.enabled) { a.enabled = false; saveAlerts(a); await apply(); render(); toast("Alertes trafic désactivées"); return; }
   if (NATIVE && !PUSH_READY) { toast("Alertes indisponibles dans cette version de l'application"); return; }
-  if (!(await askPermission())) { toast("Notifications refusées : autorisez-les pour Kumm dans les réglages du téléphone"); return; }
+  if (!(await askPermission())) { toast("Notifications refusées. Autorisation possible dans les réglages du téléphone."); return; }
   if (!a.lines.length) {
     // par défaut : les lignes des arrêts favoris, sinon les trams
     const fromFavs = [...new Set(S.fav.map(stopById).flatMap(s => s?.lines ?? []).map(l => lineLabel(l)))];
@@ -507,7 +507,7 @@ async function changeAlerts(what: string): Promise<void> {
   saveAlerts(a);
   render();
   const now = MESSAGES.filter(m => followed(m, a)).length;
-  toast(now ? `Alertes activées · ${now} perturbation${now > 1 ? "s" : ""} déjà en cours sur vos lignes` : "Alertes activées");
+  toast(now ? `Alertes activées · ${now} perturbation${now > 1 ? "s" : ""} déjà en cours sur les lignes suivies` : "Alertes activées");
 }
 
 /* ---------- mises à jour de l'application (Android) : vérifiées au lancement, installées depuis l'application ---------- */
@@ -633,7 +633,7 @@ async function pickForWidget(v: string): Promise<void> {
       const d = w.deps[Number(ref)], cfg = stopConfig(w.stop);
       if (d && cfg) await configureWidget({ ...cfg, line: d.line, dest: d.dest });
     }
-  } catch { toast("Impossible de régler le widget : réessayez"); }
+  } catch { toast("Réglage du widget impossible"); }
 }
 
 /** Ouvre l'écran des itinéraires vers ce lieu, depuis ma position ; son bouton retour ramène à l'écran actuel */
@@ -942,7 +942,7 @@ if (!CONFIG.USE_MOCK && CAN_UPDATE) {
 
 /* Sur le web, signale le retour aux dernières données connues. */
 if (!NATIVE) {
-  window.addEventListener("offline", () => toast("Vous êtes hors ligne"));
+  window.addEventListener("offline", () => toast("Hors connexion"));
   onOfflineChange(render);
 }
 window.addEventListener("online", () => { if (!NATIVE) toast("Connexion rétablie"); void loadDeps(); });

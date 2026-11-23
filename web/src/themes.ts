@@ -9,7 +9,7 @@ export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsas
 
 /** Thèmes proposés dans les réglages (couleurs de l'aperçu) */
 export const THEMES: { id: Theme; label: string; hint: string; bg: string; bar: string }[] = [
-  { id: "auto",     label: "Automatique",      hint: "suit votre téléphone", bg: "linear-gradient(135deg,#F2F6F3 50%,#0D1612 50%)", bar: "#DDF2E8" },
+  { id: "auto",     label: "Automatique",      hint: "suit le thème du système", bg: "linear-gradient(135deg,#F2F6F3 50%,#0D1612 50%)", bar: "#DDF2E8" },
   { id: "light",    label: "Menthe",           hint: "clair et frais",       bg: "#F2F6F3", bar: "#FFFFFF" },
   { id: "sand",     label: "Sable",            hint: "clair et chaleureux",  bg: "#F5EFE4", bar: "#FFFCF6" },
   { id: "dark",     label: "Forêt",            hint: "sombre et reposant",   bg: "#0D1612", bar: "#15211B" },

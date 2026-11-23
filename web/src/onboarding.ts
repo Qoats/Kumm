@@ -63,15 +63,15 @@ export function onboardingView(steps: StepId[], i: number, refused = false): str
   switch (id) {
     case "welcome":
       body = `<img class="onb-applogo" src="/favicon.svg" alt="" width="76" height="76"><h1>Bienvenue dans Kumm</h1>
-        <p>${AUTONOMOUS ? "Les horaires officiels CTS et TER, la carte du réseau avec ses véhicules, les itinéraires et vos favoris : sans serveur Kumm, et même hors connexion." : "Les prochains trams et bus de Strasbourg, la carte du réseau et les perturbations en cours, au même endroit."}</p>
+        <p>${AUTONOMOUS ? "Les horaires officiels CTS et TER, la carte du réseau avec ses véhicules, les itinéraires et les favoris : sans serveur Kumm, et même hors connexion." : "Les prochains trams et bus de Strasbourg, la carte du réseau et les perturbations en cours, au même endroit."}</p>
         <p class="onb-note">Kumm est une application indépendante : elle utilise les données ouvertes de la CTS, mais n’est pas éditée par la CTS.</p>`;
       actions = next("Découvrir");
       break;
     case "features":
-      body = `<h1>Ce que vous pouvez faire</h1>
+      body = `<h1>Fonctionnalités</h1>
         ${AUTONOMOUS ? row(ic("clock"), "Horaires théoriques", "Les prochains départs officiels, conservés sur le téléphone et recalculés toutes les 30 secondes.") : row(ic("clock"), "Passages en direct", "Les prochains départs à chaque arrêt, en temps réel.")}
-        ${row(ic("pin"), "Carte", "Les arrêts autour de vous et les trams et bus en circulation, positions estimées d’après les horaires.")}
-        ${row(ic("route"), "Itinéraires", "Cherchez un arrêt, une adresse ou un lieu, touchez « Naviguer » : en transports, à pied ou à vélo, avec le guidage.")}
+        ${row(ic("pin"), "Carte", "Les arrêts à proximité et les trams et bus en circulation, positions estimées d’après les horaires.")}
+        ${row(ic("route"), "Itinéraires", "Calcul et guidage en transports, à pied ou à vélo depuis un arrêt, une adresse ou un lieu.")}
         ${AUTONOMOUS ? "" : row(ic("mail"), "Infos trafic", "Les perturbations et travaux en cours sur le réseau.")}
         ${row(ic("bike"), AUTONOMOUS ? (STATIC_SITE ? "Parkings relais" : "Parkings relais et stations Vélhop") : "Vélhop et parkings relais", AUTONOMOUS ? "Leurs emplacements sur la carte." : "Les vélos et les places disponibles.")}
         ${AUTONOMOUS ? `<p class="onb-note">Retards, infos trafic et disponibilités en direct : Bientôt disponible.</p>` : ""}`;
@@ -81,7 +81,7 @@ export function onboardingView(steps: StepId[], i: number, refused = false): str
       body = `<h1>Les symboles de la carte</h1>
         <div class="onb-legend">${LEGEND.map(([k, t]) => `<div>${markerIcon(k, 30)}<span>${t}</span></div>`).join("")}</div>
         ${AUTONOMOUS ? "" : `        <div class="onb-legend onb-legend2">
-          <div><span class="ln sm" style="background:#009EE0;color:#fff">B<span class="al">!</span></span><span>Ligne perturbée : touchez-la pour voir l’info trafic</span></div>
+          <div><span class="ln sm" style="background:#009EE0;color:#fff">B<span class="al">!</span></span><span>Ligne perturbée · informations trafic disponibles</span></div>
           <div><span class="onb-live"><span class="live"></span></span><span>Horaire en temps réel (sinon, horaire prévu)</span></div>
           <div><b class="onb-quai">À quai</b><span>Le tram ou le bus est à l’arrêt</span></div>
         </div>`}
@@ -91,37 +91,37 @@ export function onboardingView(steps: StepId[], i: number, refused = false): str
     case "where":
       body = `<h1>Où trouver quoi</h1>
         ${row(ic("sliders"), "Réglages", AUTONOMOUS ? "En haut de l’accueil : thème, accessibilité, version de l’application, mentions légales." : "En haut de l’accueil : thème, alertes trafic, version de l’application, mentions légales.")}
-        ${row(ic("heart"), "Favoris", "Touchez le cœur sur la fiche d’un arrêt pour voir ses passages dès l’accueil.")}
+        ${row(ic("heart"), "Favoris", "Le cœur sur la fiche d’un arrêt ajoute ses prochains passages à l’accueil.")}
         ${AUTONOMOUS ? "" : row(ic("mail"), "Infos trafic", "En haut de l’accueil, toutes les perturbations en cours.")}
-        ${row(ic("pin"), "Carte", "En bas de l’écran : la carte, les arrêts et les départs autour de vous.")}
+        ${row(ic("pin"), "Carte", "En bas de l’écran : la carte, les arrêts et les départs à proximité.")}
         ${row(ic("search"), "Recherche et « Naviguer »", "En bas de l’écran : un arrêt, une adresse ou un lieu, puis « Naviguer » pour choisir l’itinéraire et l’heure.")}`;
       actions = next();
       break;
     case "location":
-      body = `<div class="onb-big">${ic("target")}</div><h1>Votre position</h1>
-        <p>Elle sert à afficher les arrêts autour de vous, à partir de « Ma position » dans les itinéraires et à vous guider à pied.</p>
+      body = `<div class="onb-big">${ic("target")}</div><h1>Localisation</h1>
+        <p>La localisation permet d’afficher les arrêts proches, d’utiliser « Ma position » comme départ et d’activer le guidage à pied.</p>
         <div class="onb-box"><b>Ce qui est partagé</b>
-          <small>${AUTONOMOUS ? "Votre position reste sur votre téléphone et n’est jamais envoyée à un serveur Kumm. La carte et les itinéraires à pied et à vélo de l’Eurométropole sont calculés sur votre téléphone, sans connexion." : "Votre position reste sur votre téléphone. Elle n’est envoyée au serveur Kumm que quand vous demandez un itinéraire, ou si vous acceptez de partager un trajet en bus, en tram ou en train (sans nom ni identifiant, jusqu’à votre descente). Elle n’est pas conservée."}</small></div>
+          <small>${AUTONOMOUS ? "La position est traitée sur l’appareil. La carte et les itinéraires à pied et à vélo dans l’Eurométropole sont disponibles hors connexion." : "La position reste sur l’appareil en dehors des demandes d’itinéraire et des trajets partagés. Pour un trajet partagé, la position est transmise sans nom ni identifiant jusqu’à la descente. Elle n’est pas conservée."}</small></div>
         <p class="onb-note">Sans la position, Kumm fonctionne aussi : la carte s’ouvre sur le centre de Strasbourg.</p>`;
       actions = `<button class="onb-main" data-onb="loc">Autoriser la position</button><button class="onb-sec" data-onb="next">Plus tard</button>`;
       break;
     case "alerts":
       if (AUTONOMOUS) { body = `<div class="onb-big">${ic("mail")}</div><h1>Alertes trafic</h1><p>Bientôt disponible</p>`; actions = next(); break; }
       body = `<div class="onb-big">${ic("mail")}</div><h1>Alertes trafic</h1>
-        <p>Recevez une notification quand une perturbation touche les lignes que vous suivez, même quand Kumm est fermée.</p>
+        <p>Des notifications signalent les perturbations sur les lignes suivies, même quand Kumm est fermée.</p>
         <div class="onb-box"><b>Ce que garde le serveur</b>
-          <small>Uniquement un identifiant de notification (fourni par Google pour acheminer les notifications) et la liste de vos lignes. Pas de nom, pas de position. Tout est supprimé dès que vous désactivez les alertes dans les Réglages.</small></div>`;
+          <small>Uniquement un identifiant de notification (fourni par Google pour acheminer les notifications) et la liste des lignes suivies. Pas de nom, pas de position. Tout est supprimé dès la désactivation des alertes dans les Réglages.</small></div>`;
       actions = `<button class="onb-main" data-onb="alerts">Activer les alertes</button><button class="onb-sec" data-onb="next">Plus tard</button>`;
       break;
     case "terms":
       body = `<div class="onb-big">${ic("help")}</div><h1>Conditions d’utilisation</h1>
         <ul class="onb-terms">
-          <li>Les horaires, positions et infos trafic sont donnés à titre indicatif : en cas de doute, fiez-vous à l’affichage en station et aux informations officielles de la CTS.</li>
+          <li>Les horaires, positions et infos trafic sont donnés à titre indicatif : en cas de doute, l’affichage en station et les informations officielles de la CTS font référence.</li>
           <li>Kumm est un projet personnel et gratuit, sans garantie : il n’est pas responsable d’un retard ou d’une correspondance manquée.</li>
           <li>L’application doit être utilisée normalement : pas de robots, pas de tentative de surcharge.</li>
         </ul>
         <p class="onb-note">Le détail : <a href="https://kumm.fr/mentions-legales.html" target="_blank" rel="noopener">mentions légales et conditions</a> · <a href="https://kumm.fr/confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
-        ${refused ? `<p class="onb-refused" role="alert">Pour utiliser Kumm, vous devez accepter les conditions d’utilisation.${NATIVE ? "" : " Vous pouvez fermer cette page."}</p>` : ""}`;
+        ${refused ? `<p class="onb-refused" role="alert">L’utilisation de Kumm nécessite l’acceptation des conditions d’utilisation.${NATIVE ? "" : " La page peut être fermée."}</p>` : ""}`;
       actions = `<button class="onb-main" data-onb="accept">J’accepte</button><button class="onb-sec" data-onb="refuse">${NATIVE ? "Refuser et quitter" : "Refuser"}</button>`;
       break;
   }
