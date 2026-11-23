@@ -1,7 +1,9 @@
 # Mettre Kumm en ligne sur votre VPS (kumm.fr)
 
+> Ce guide concerne une installation alternative avec serveur. Le site public utilise [GitLab Pages](GITLAB-PAGES.md).
+
 Résultat : `https://kumm.fr` affiche le site vitrine (dossier `vitrine/`) et **`https://app.kumm.fr` sert l'application et le serveur** (l'adresse que l'APK Android utilisera), avec certificats HTTPS automatiques, redémarrage automatique et mises à jour en une commande. Pourquoi deux adresses : le nom principal reste libre pour un site de présentation, la politique de confidentialité, les mentions légales ou tout autre site (voir « Héberger d'autres sites » plus bas).
-Le jeton CTS reste dans un fichier `.env` **sur le serveur** (jamais dans GitHub ni dans l'application).
+Le jeton CTS reste dans un fichier `.env` **sur le serveur** (jamais dans Git ni dans l'application).
 
 Ce qu'il vous faut : l'adresse IP du VPS, un accès SSH (utilisateur et mot de passe ou clé) et l'accès au DNS de kumm.fr chez votre bureau d'enregistrement.
 Système recommandé : **Ubuntu Server 26.04 LTS** (supportée jusqu'en 2031) ou **24.04 LTS** (jusqu'en 2029) ; Debian stable convient aussi. Les commandes sont écrites pour **Debian ou Ubuntu**. « PC » = votre ordinateur Windows (PowerShell), « VPS » = le serveur.
@@ -54,11 +56,11 @@ Si `apt update` signale une erreur sur le dépôt Docker, vérifiez `cat /etc/ap
 ## 4. Récupérer le dépôt sur le VPS
 
 ```sh
-git clone --single-branch --branch main https://github.com/Qoats/Kumm.git ~/kumm
+git clone --single-branch --branch main git@gitlab.com:qoats-groupe/kumm.git ~/kumm
 cd ~/kumm
 ```
 
-Pour une instance existante, gardez le répertoire suivi par le service systemd. Pour un dépôt privé, utilisez une clé de déploiement GitHub en lecture seule et l’URL SSH correspondante.
+Pour une instance existante, gardez le répertoire suivi par le service systemd. Pour un dépôt privé, utilisez une clé de déploiement GitLab en lecture seule et l’URL SSH correspondante.
 
 ## 5. Créer le fichier de réglages de production
 ```
@@ -97,7 +99,7 @@ cd ~/kumm && docker compose up -d --build
 Retour en arrière : redéployez l'archive précédente.
 
 ## 10. L'APK Android
-Dans le dépôt GitHub, fichier `web/.env.android` : `VITE_API_BASE=https://app.kumm.fr`. Relancez la compilation de l'APK (Actions). Avec une adresse en https, l'APK de production n'accepte que le HTTPS.
+Les profils Android actuels calculent les horaires sur le téléphone. Leurs compilations sont gérées par [GitLab CI](GOOGLE-PLAY.md).
 
 ## 11. Héberger d'autres sites sur kumm.fr
 Oui, c'est possible pour des sites légers : le VPS actuel (1 vCore, 2 Go de mémoire, dont Kumm utilise environ 300 Mo) a encore de la place pour des fichiers fixes. Le principe : **un nom par site**, tous traités par le même Caddy.
@@ -114,7 +116,7 @@ Un VPS plus puissant que l'actuel (1 vCore, 2 Go : trop juste pour ces calculs) 
 
 ## 13. Alertes trafic (notifications push, Firebase)
 1. **Projet Firebase** (gratuit) : https://console.firebase.google.com → « Créer un projet » (Google Analytics inutile).
-2. **Application Android** : dans le projet, « Ajouter une application » → Android → nom du package `fr.kumm.app` → télécharger **`google-services.json`**. Sur GitHub : Settings → Secrets and variables → Actions → **Secrets** → `GOOGLE_SERVICES_JSON` = tout le contenu du fichier. Recompiler l'APK.
+2. **Application Android** : dans le projet, « Ajouter une application » → Android → nom du package `fr.kumm.app` → télécharger **`google-services.json`**. Dans GitLab : **Paramètres → CI/CD → Variables** → `GOOGLE_SERVICES_JSON` = tout le contenu du fichier. Recompiler l'APK.
 3. **Clé du serveur** : Paramètres du projet (roue dentée) → **Comptes de service** → « Générer une nouvelle clé privée » (fichier JSON). Sur le VPS :
 ```
 mkdir -p ~/kumm/secrets && nano ~/kumm/secrets/firebase.json      # coller tout le contenu du fichier, Ctrl+O, Entrée, Ctrl+X
@@ -128,7 +130,7 @@ Cette clé permet d'envoyer des notifications à vos utilisateurs : ne la publie
 ## Mises à jour automatiques (serveur et application Android)
 Le script `deploy/kumm-update.sh` du dépôt, lancé toutes les 5 minutes par le minuteur `kumm-update.timer` :
 - met le serveur à jour depuis `main` (retour à l'ancienne version si la nouvelle ne répond pas) ;
-- copie dans `~/kumm/apk/` le dernier APK signé publié par GitHub (branche `apk`) : l'application le propose au lancement et l'installe elle-même.
+- copie dans `~/kumm/apk/` l’APK historique stocké dans la branche `apk` du dépôt configuré : l'application le propose au lancement et l'installe elle-même.
 
 Une seule fois, sur un nouveau serveur (en tant que `kumm`) : le script de lancement, qui utilise celui du dépôt (il suivra ensuite tout seul ses évolutions),
 ```
@@ -137,7 +139,7 @@ printf '#!/usr/bin/env bash\nexec bash /home/kumm/kumm/deploy/kumm-update.sh\n' 
 puis le service `sudo nano /etc/systemd/system/kumm-update.service` :
 ```
 [Unit]
-Description=Mise a jour de Kumm depuis GitHub
+Description=Mise a jour de Kumm depuis le depot Git
 After=network-online.target docker.service
 
 [Service]

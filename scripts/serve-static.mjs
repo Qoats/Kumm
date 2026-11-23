@@ -1,4 +1,4 @@
-// Petit serveur de fichiers pour essayer le site statique (dist/pages) comme sur GitHub Pages.
+// Petit serveur de fichiers pour essayer le site statique (dist/pages) comme sur GitLab Pages.
 // Usage : node scripts/serve-static.mjs [dossier] [port]
 import fs from "node:fs";
 import http from "node:http";

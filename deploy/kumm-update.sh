@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Met Kumm à jour depuis GitHub, lancé toutes les 5 minutes par le minuteur kumm-update.timer (docs/DEPLOIEMENT-VPS.md) :
+# Met Kumm à jour depuis le dépôt Git configuré, lancé toutes les 5 minutes par le minuteur kumm-update.timer (docs/DEPLOIEMENT-VPS.md) :
 # 1. APK Android : copie la dernière version publiée (branche « apk ») dans apk/, d'où le serveur la distribue à l'application ;
 # 2. serveur : passe à la dernière version de main ; revient à la précédente si la nouvelle ne répond pas.
 # Tout le script est dans une fonction : bash la lit en entier avant de commencer, donc « git reset » peut remplacer ce fichier sans risque.
