@@ -21,6 +21,23 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         long start = SystemClock.uptimeMillis();
         splash.setKeepOnScreenCondition(() -> !webReady && SystemClock.uptimeMillis() - start < SPLASH_MAX_MS);
+        splash.setOnExitAnimationListener(provider -> {
+            provider.remove();
+            if (bridge != null) {
+                bridge.getWebView().evaluateJavascript(
+                    "if(document.documentElement)document.documentElement.classList.remove('native-launch')", null
+                );
+            }
+        });
+        bridgeBuilder.addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long requestId) { webReady = true; }
+                });
+            }
+        });
         registerPlugin(KummUpdater.class);
         registerPlugin(KummWidgets.class);
         registerPlugin(KummGtfs.class);
@@ -33,20 +50,5 @@ public class MainActivity extends BridgeActivity {
         float fontScale = getResources().getConfiguration().fontScale;
         bridge.getWebView().getSettings().setUserAgentString(bridge.getWebView().getSettings().getUserAgentString() + " Kumm/0.54.0 (fr.kumm.app; https://github.com/Qoats/Kumm)");
         bridge.getWebView().getSettings().setTextZoom(Math.max(100, Math.min(140, Math.round(fontScale * 100))));
-        bridge.addWebViewListener(new WebViewListener() {
-            @Override
-            public void onPageCommitVisible(WebView view, String url) {
-                view.postVisualStateCallback(1, new WebView.VisualStateCallback() {
-                    @Override
-                    public void onComplete(long requestId) { webReady = true; }
-                });
-            }
-
-            @Override
-            public void onPageLoaded(WebView webView) { webReady = true; }
-
-            @Override
-            public void onReceivedError(WebView webView) { webReady = true; }
-        });
     }
 }
