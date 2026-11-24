@@ -104,7 +104,7 @@ export function header(): string {
     <div class="top">
       <div><small>${esc(date.charAt(0).toUpperCase() + date.slice(1))}${wxLine()}</small><h1>${hello}</h1></div>
       <span class="ic">${STATIC_SITE ? "" : `<button data-act="msgs" aria-label="Messages">${ic("mail")}</button>`}<button data-act="prefs" aria-label="Réglages">${ic("sliders")}</button><button data-act="account" aria-label="Compte">${ic("user")}</button></span>
-    </div>${ELSASS() ? TOWN : ""}
+    </div>
   </header>`;
 }
 
@@ -250,6 +250,7 @@ export function overlayNoel(): string {
 
 /** Accueil en tuiles : itinéraire, arrêts favoris (prochains passages), info trafic, Vélhop, lignes et services */
 export function screenHome(): string {
+  const town = ELSASS() ? `<div class="home-town" aria-hidden="true">${TOWN}</div>` : "";
   const favStops = S.fav.map(stopById).filter((s): s is Stop => !!s);
   // un seul favori, ou le dernier d'un nombre impair : tuile pleine largeur
   const favs = favStops.map((s, i) => `<div class="tile tile-stop${favStops.length % 2 && i === favStops.length - 1 ? " w" : ""}" role="button" tabindex="0" data-stop="${esc(s.id)}">
@@ -258,7 +259,7 @@ export function screenHome(): string {
     ["Horaires par ligne", "clock", "tab:lines"], ["Ponctualité", "chart", "act:stats"], ["Parkings relais", "parking", "act:mapParkings"],
     ["Objets perdus", "lost", CTS_OBJETS_TROUVES], ["Aide et contact", "help", "act:help"]
   ];
-  return `<div class="pad tiles">
+  return `${town}<div class="pad tiles">
     <button class="tile w tile-go" data-tab="search"><h2>${ic("navigate")}Naviguer</h2><div class="big sm">Choisir une destination</div><p>Tram, bus, train, vélo ou à pied, guidé jusqu’à destination</p></button>
     ${noelTile()}
     ${placeTile("home")}${placeTile("work")}
