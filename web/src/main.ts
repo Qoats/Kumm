@@ -1,7 +1,7 @@
 import { clearDepartureCache } from "./api";
 import { foregroundClock } from "./foreground";
 import { migrateFavourites } from "./migrate";
-import { AUTONOMOUS, LOCAL_STATE, LOCAL_STATUS, STATIC_SITE, onScheduleNetworkReady, syncLocal } from "./local";
+import { AUTONOMOUS, LOCAL_STATE, LOCAL_STATUS, STATIC_SITE, onScheduleNetworkReady, reloadIfScheduleWorkerMissing, syncLocal } from "./local";
 // police de l'interface, servie par Kumm lui-même (pas de requête vers Google Fonts : l'adresse IP des visiteurs reste privée)
 import "@fontsource/plus-jakarta-sans/latin-400.css";
 import "@fontsource/plus-jakarta-sans/latin-ext-400.css";
@@ -340,6 +340,7 @@ app.addEventListener("click", e => {
     const w = S.overlay.which;
     if (d.pset === "del") { setPlace(w, null); toast("Adresse retirée"); }
     else {
+      if (d.pset === "me" && !S.locOn) { void locateFromButton(); return; }
       const p = d.pset === "me" ? { label: "Position enregistrée", lat: USER.lat, lon: USER.lon } : S.placeSugg[Number(d.pset)];
       if (!p) return;
       setPlace(w, p); toast(`${w === "home" ? "Maison" : "Travail"} : ${p.label}`);
@@ -458,7 +459,7 @@ app.addEventListener("click", e => {
     case "sheet": if (S.swiped) return; S.sheet = S.sheet === 0 ? 1 : S.sheet === 2 ? 1 : 0; break;
     case "msgs": S.overlay = { k: "msgs" }; break;
     case "favs": S.overlay = { k: "favs" }; S.favQ = ""; break;
-    case "locate": recenter(); toast("Position centrée"); return;
+    case "locate": void locateFromButton(); return;
     case "zoomIn": zoomBy(1); return;
     case "zoomOut": zoomBy(-1); return;
     case "account": S.overlay = { k: "account" }; break;
@@ -558,7 +559,7 @@ async function onboardingAction(a: string): Promise<void> {
   // autorisations : la demande part, et on passe tout de suite à l'étape suivante. Sans attendre la réponse : une première
   // position GPS ou l'inscription aux notifications peuvent prendre plusieurs secondes, et l'écran semblait bloqué.
   if (a === "loc") {
-    navigator.geolocation?.getCurrentPosition(setUserPosition, () => { /* refusée : la carte reste centrée sur Strasbourg */ }, { timeout: 20000, maximumAge: 60000 });
+    void requestLocation().catch(() => {});
     return next();
   }
   if (a === "alerts") {
@@ -577,23 +578,76 @@ function setUserPosition(p: GeolocationPosition): void {
   USER.lat = p.coords.latitude; USER.lon = p.coords.longitude;
   STOPS.forEach(project); POIS.forEach(project); S.locOn = true; render();
 }
-/** Au démarrage : position demandée seulement après la présentation (où son usage est expliqué) */
+
+let locationRequest: Promise<void> | undefined;
+let locationDenied = false;
+let locatingFromButton = false;
+
+function readPosition(geo: Geolocation, highAccuracy: boolean): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    geo.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: highAccuracy,
+      maximumAge: highAccuracy ? 0 : 15_000,
+      timeout: highAccuracy ? 16_000 : 6_000
+    });
+  });
+}
+
+function requestLocation(): Promise<void> {
+  return locationRequest ??= (async () => {
+    const geo = navigator.geolocation;
+    if (!geo) throw Error("Localisation indisponible sur cet appareil.");
+    let position: GeolocationPosition;
+    try {
+      position = await readPosition(geo, false).catch((error: GeolocationPositionError) => {
+        if (error.code === 1 || document.hidden || !nativeActive) throw error;
+        return readPosition(geo, true);
+      });
+    } catch (error) {
+      locationDenied = (error as GeolocationPositionError).code === 1;
+      throw Error(locationDenied ? "Accès à la position refusé. Autorisation disponible dans les réglages."
+        : "Position indisponible. Vérifier que la localisation est activée, puis réessayer.");
+    }
+    locationDenied = false;
+    setUserPosition(position);
+    if (nativeActive && !document.hidden && onboardingDone() && !CONFIG.USE_MOCK) startRideDetection();
+  })().finally(() => { locationRequest = undefined; });
+}
+
+async function locateFromButton(): Promise<void> {
+  if (locatingFromButton) return;
+  locatingFromButton = true;
+  toast("Recherche de la position…");
+  try {
+    await requestLocation();
+    if (S.tab === "nearby") recenter();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : "Position indisponible.");
+  } finally {
+    if (S.toast === "Recherche de la position…") toast("");
+    locatingFromButton = false;
+  }
+}
+
 function locateIfAllowed(): void {
-  if (!onboardingDone()) return;
-  navigator.geolocation?.getCurrentPosition(p => { setUserPosition(p); if (!CONFIG.USE_MOCK) startRideDetection(); }, () => { /* position refusée : on garde Homme de Fer */ });
+  if (onboardingDone() && !S.locOn && !locationDenied && !document.hidden && nativeActive) void requestLocation().catch(() => {});
 }
 // « Êtes-vous dans ce bus ? » : seulement application ouverte (aucun suivi en arrière-plan)
 document.addEventListener("visibilitychange", () => {
   // retour dans l'application : l'itinéraire affiché est recalculé s'il date (ou si l'heure choisie est passée)
   if (!document.hidden && S.tab === "trips" && !S.overlay) render();
   if (document.hidden) stopRideDetection();
-  else if (S.locOn && onboardingDone() && !CONFIG.USE_MOCK) startRideDetection();
+  else if (nativeActive) {
+    locateIfAllowed();
+    if (S.locOn && onboardingDone() && !CONFIG.USE_MOCK) startRideDetection();
+  }
 });
 
 /** ⇅ : la destination devient le départ et inversement (« Ma position » passe en destination) */
 function swapTrip(): void {
   const t = S.trip;
   if (!t.dest) return;
+  if (t.fromIsMe && !S.locOn) { void locateFromButton(); return; }
   const oldFrom = t.fromIsMe ? null : t.from, oldDest = t.dest;
   t.from = oldDest; t.fromIsMe = false; t.fromText = oldDest.label;
   t.dest = oldFrom ?? { label: "Ma position", lat: USER.lat, lon: USER.lon };
@@ -781,7 +835,11 @@ let nativeActive = true;
 const departureClock = foregroundClock(() => { void loadDeps(); });
 departureClock(!document.hidden);
 document.addEventListener("visibilitychange", () => departureClock(nativeActive && !document.hidden));
-if (AUTONOMOUS) void CapApp.addListener("appStateChange", ({ isActive }) => { nativeActive = isActive; departureClock(isActive && !document.hidden); });
+if (AUTONOMOUS) void CapApp.addListener("appStateChange", ({ isActive }) => {
+  nativeActive = isActive;
+  departureClock(isActive && !document.hidden);
+  if (isActive) locateIfAllowed();
+});
 
 /* ============ DONNÉES RÉELLES ============ */
 let remotePois: Poi[] = [];
@@ -851,7 +909,7 @@ async function refreshLocalCatalog(): Promise<void> {
 }
 
 async function initReal(): Promise<void> {
-  await loadServerMode().catch(e => toast(String(e)));
+  await loadServerMode().catch(e => { if (!AUTONOMOUS) toast(String(e)); });
   render();
   // alertes : réglages renvoyés au programme d'arrière-plan à chaque démarrage ; toucher une notification ouvre les infos trafic
   if (CONFIG.CTS_TRAFFIC && S.alerts.enabled) syncAlerts(S.alerts).catch(e => console.warn("Alertes trafic :", e));
@@ -906,7 +964,6 @@ async function initReal(): Promise<void> {
   }).catch(() => { /* on garde les positions connues */ });
   // points d'intérêt (P+R, Vélopark…) : chargés à part, une panne ne bloque rien
   void loadPois().then(list => { remotePois = list; rebuildPois(); render(); });
-  locateIfAllowed();
   realInitialized = true;
   if (localCatalogPending) {
     localCatalogPending = false;
@@ -974,6 +1031,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if
 { const steps = onboardingSteps(); if (steps.length) S.onb = { steps, i: 0, refused: false }; }
 
 if (!CONFIG.USE_MOCK) void initReal();
+locateIfAllowed();
 render();
 hideSplash();
 void initWidgets();   // l'application est affichée sous l'animation de lancement : elle peut s'effacer
@@ -996,9 +1054,11 @@ function localLoadBar(): string {
 }
 
 async function refreshLocal(): Promise<void> {
-  toast("Vérification des données officielles…");
-  try { await syncLocal(true); clearDepartureCache(); await initReal(); await loadDeps(); toast("Données horaires actualisées"); }
-  catch (e) { toast("Synchronisation impossible : " + String(e) + ". Les dernières données sont conservées."); }
+  try { await syncLocal(true); clearDepartureCache(); await initReal(); await loadDeps(); }
+  catch (e) {
+    if (await reloadIfScheduleWorkerMissing()) return;
+    console.warn("Actualisation des horaires impossible", e);
+  }
   render();
 }
 if (AUTONOMOUS) {

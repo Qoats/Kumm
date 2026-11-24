@@ -611,6 +611,7 @@ export function screenTrips(): string {
     <button class="tswap" data-act="swap" aria-label="Inverser départ et destination">${ic("swap")}</button>
   </div>`;
   if (t.sugg) return form + `<div class="pad">${suggestionsHtml()}</div>`;
+  if (t.dest && t.fromIsMe && !S.locOn) return form + `<div class="empty" style="padding-top:70px">Position indisponible. Sélectionner un autre départ ou <button class="pill" data-act="locate">Localiser</button>.</div>`;
   if (!tripReady()) return form + `<div class="empty" style="padding-top:70px">Sélectionner un départ (adresse ou « Ma position ») et une destination.</div>`;
   const modes: { id: "transit" | "walk" | "bike"; icon: IconName; label: string }[] = [
     { id: "transit", icon: "tram", label: "Transports" }, { id: "walk", icon: "walk", label: "À pied" }, { id: "bike", icon: "bike", label: "Vélo" }

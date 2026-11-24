@@ -32,7 +32,7 @@ const angleGap = (x: number, y: number): number => { const d = Math.abs(x - y) %
 
 /** Démarre l'écoute de la position (application visible seulement) */
 export function startRideDetection(): void {
-  if (watchId !== null || !navigator.geolocation || document.hidden) return;
+  if (AUTONOMOUS || watchId !== null || !navigator.geolocation || document.hidden) return;
   watchId = navigator.geolocation.watchPosition(onPosition, () => { /* refusée ou indisponible : rien à faire */ },
     { enableHighAccuracy: true, maximumAge: 5000, timeout: 30_000 });
 }

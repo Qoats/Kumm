@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { PluginListenerHandle } from "@capacitor/core";
-/** Site statique (GitHub Pages) : mêmes calculs locaux qu'Android, archives GTFS servies par le site lui-même */
+import scheduleWorkerUrl from "./local-worker?worker&url";
+/** Site statique : mêmes calculs locaux qu'Android, archives GTFS servies par le site lui-même */
 export const STATIC_SITE = import.meta.env["VITE_STATIC"] === "1" && !Capacitor.isNativePlatform();
 export const AUTONOMOUS = Capacitor.getPlatform() === "android" || STATIC_SITE;
 type Source = "cts" | "ter";
@@ -24,9 +25,8 @@ const webGtfs: GtfsBridge = {
     }
     return out;
   },
-  async read({ source }) {
-    const m = (await (await fetch("/data/manifest.json", { cache: "no-store" })).json()) as { sources: Record<Source, { revision: string }> };
-    const r = await fetch(`/data/${source}.zip?v=${encodeURIComponent(m.sources[source].revision)}`);
+  async read({ source, revision }) {
+    const r = await fetch(`/data/${source}.zip?v=${encodeURIComponent(revision)}`);
     if (!r.ok) throw Error("Archive " + source.toUpperCase() + " indisponible (HTTP " + r.status + ")");
     return { bytes: new Uint8Array(await r.arrayBuffer()) };
   }
@@ -49,11 +49,52 @@ function setState(phase: "idle" | "loading" | "error", error?: string): void {
 }
 let worker: Worker | undefined, seq = 0, startup: Promise<void> | undefined;
 const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
+function createScheduleWorker(): Worker {
+  const next = new Worker(scheduleWorkerUrl, { type: "module" });
+  next.onmessage = e => {
+    const p = pending.get(e.data.id);
+    if (!p || worker !== next) return;
+    pending.delete(e.data.id);
+    if (e.data.error) p.reject(Error(e.data.error));
+    else p.resolve(e.data.result);
+  };
+  next.onerror = event => {
+    if (worker !== next) return;
+    console.warn("Lecture des horaires interrompue", event.message);
+    next.terminate();
+    worker = undefined;
+    startup = undefined;
+    LOCAL_STATUS = {};
+    const error = Error("Lecture des horaires interrompue");
+    for (const p of pending.values()) p.reject(error);
+    pending.clear();
+    setState("error", error.message);
+  };
+  return next;
+}
+
 function rpc<T>(data: object, transfer: Transferable[] = []): Promise<T> {
-  worker ??= new Worker(new URL("./local-worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.error ? p.reject(Error(e.data.error)) : p.resolve(e.data.result); };
-  worker.onerror = () => { setState("error", "Lecture des horaires interrompue (mémoire du téléphone ?)"); for (const p of pending.values()) p.reject(Error("Lecture GTFS interrompue")); pending.clear(); worker?.terminate(); worker = undefined; startup = undefined; };
-  return new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); worker!.postMessage({ id, ...data }, transfer); });
+  return new Promise((resolve, reject) => {
+    const target = worker ??= createScheduleWorker();
+    const id = ++seq;
+    target.postMessage({ id, ...data }, transfer);
+    pending.set(id, { resolve, reject });
+  });
+}
+
+/** Après un déploiement, une page en cache peut encore pointer vers un fichier retiré. */
+export async function reloadIfScheduleWorkerMissing(): Promise<boolean> {
+  if (!STATIC_SITE) return false;
+  try {
+    const response = await fetch(scheduleWorkerUrl, { method: "HEAD", cache: "reload", signal: AbortSignal.timeout(5000) });
+    if (response.status !== 404 && response.status !== 410 && !(response.ok && response.headers.get("content-type")?.startsWith("text/html"))) return false;
+    const page = new URL(location.href);
+    page.searchParams.set("maj", String(Date.now()));
+    location.replace(page);
+    return true;
+  } catch {
+    return false;
+  }
 }
 export const localQuery = <T>(path: string): Promise<T> => rpc<T>({ method: "query", path });
 let syncing: Promise<void> | undefined, retryAt = 0;
@@ -69,7 +110,11 @@ function prepareLocal(): Promise<void> {
 }
 
 export async function localInit(): Promise<void> {
-  await prepareLocal();
+  try { await prepareLocal(); }
+  catch (error) {
+    setState("error", error instanceof Error ? error.message : String(error));
+    throw error;
+  }
   if (Object.keys(LOCAL_STATUS).length) void syncLocal(false).catch(console.warn);
   else await syncLocal(false);
 }
@@ -103,13 +148,14 @@ async function importArchives(available: Record<Source, Status>): Promise<string
 /** Native verifies freshness per feed. Background errors leave the current schedule in service. */
 export function syncLocal(manual = true): Promise<void> {
   if (syncing) return syncing;
-  if (Date.now() < retryAt) return Promise.reject(Error("Nouvel essai dans une minute"));
+  if (!manual && Date.now() < retryAt) return Promise.resolve();
   return syncing = (async () => {
     await prepareLocal();
     LOCAL_STATUS = await rpc({ method: "status" });
     if (!LOCAL_STATUS.cts) setState("loading");
     const errors = await importArchives(await Gtfs.sync({ manual }));
     if (errors.length) { retryAt = Date.now() + 60_000; throw Error(errors.join(" · ")); }
+    retryAt = 0;
     if (LOCAL_STATE.phase !== "idle") setState("idle");
 
   })().catch(e => {
