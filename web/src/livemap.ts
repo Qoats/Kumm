@@ -117,7 +117,7 @@ function create(): void {
   me = L.marker([USER.lat, USER.lon], {
     icon: L.divIcon({ html: '<div class="me-dot"></div>', className: "lm-icon", iconSize: [22, 22], iconAnchor: [11, 11] }),
     interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
-  }).addTo(map);
+  });
   map.on("moveend", sync);
   map.on("click", e => {
     if (!vectorStops) return;
@@ -235,10 +235,11 @@ export function mountLiveMap(slot: HTMLElement): void {
   }
   setTimeout(() => m.invalidateSize(), 150);
   const u = `${USER.lat},${USER.lon}`;
-  if (u !== lastUser) {
+  if (S.locOn && me && u !== lastUser) {
     lastUser = u;
-    (me as L.Marker).setLatLng([USER.lat, USER.lon]);
-    if (!centered && S.locOn) { centered = true; m.setView([USER.lat, USER.lon], 16); }   // une seule fois, quand la position arrive
+    me.setLatLng([USER.lat, USER.lon]);
+    if (!m.hasLayer(me)) me.addTo(m);
+    if (!centered) { centered = true; m.setView([USER.lat, USER.lon], 16); }   // une seule fois, quand la position arrive
   }
   sync();
   startVehicles();

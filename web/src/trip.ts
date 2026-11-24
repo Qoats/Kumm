@@ -39,7 +39,7 @@ export interface TripState {
 }
 export let TRIP: TripState | null = null;
 
-export const tripReady = (): boolean => !!S.trip.dest && (S.trip.fromIsMe || !!S.trip.from);
+export const tripReady = (): boolean => !!S.trip.dest && (S.trip.fromIsMe ? S.locOn : !!S.trip.from);
 export const originPlace = (): Place => (!S.trip.fromIsMe && S.trip.from) ? S.trip.from : { label: "Ma position", lat: USER.lat, lon: USER.lon };
 
 const keyOf = (o: Place, d: Place): string => `${o.lat.toFixed(5)},${o.lon.toFixed(5)}>${d.lat.toFixed(5)},${d.lon.toFixed(5)}`;
