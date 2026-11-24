@@ -630,7 +630,9 @@ async function locateFromButton(): Promise<void> {
 }
 
 function locateIfAllowed(): void {
-  if (onboardingDone() && !S.locOn && !locationDenied && !document.hidden && nativeActive) void requestLocation().catch(() => {});
+  if (onboardingDone() && !S.locOn && !locationDenied && !document.hidden && nativeActive && !document.getElementById("splash")) {
+    void requestLocation().catch(() => {});
+  }
 }
 // « Êtes-vous dans ce bus ? » : seulement application ouverte (aucun suivi en arrière-plan)
 document.addEventListener("visibilitychange", () => {
@@ -1031,9 +1033,8 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if
 { const steps = onboardingSteps(); if (steps.length) S.onb = { steps, i: 0, refused: false }; }
 
 if (!CONFIG.USE_MOCK) void initReal();
-locateIfAllowed();
 render();
-hideSplash();
+void hideSplash().then(locateIfAllowed);
 void initWidgets();   // l'application est affichée sous l'animation de lancement : elle peut s'effacer
 
 // accueil : quand on fait défiler, l'en-tête (salutation et dessin) se replie pour laisser la place
