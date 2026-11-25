@@ -94,6 +94,7 @@ build_android:
     - bash scripts/ci/build-android.sh
   artifacts:
     name: 'kumm-android-$CI_PIPELINE_IID'
+    access: maintainer
     expire_in: 14 days
     paths:
       - kumm-test.apk
