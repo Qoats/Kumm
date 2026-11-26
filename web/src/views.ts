@@ -8,7 +8,7 @@ import { ALL_LINES, COLORS, DIRS, TRAMS, isHub, lineText, MESSAGES, MSG_STATE, h
 import type { TrafficMsg } from "./data";
 import { KINDS, LAYERS } from "./kinds";
 import { bundledStopCounts } from "./map-stops";
-import { ACCENTS, ACCENT_TOKENS, THEMES, THEME_GROUPS, THEME_TOKENS, UIS, accentLabel } from "./themes";
+import { ACCENTS, ACCENT_TOKENS, THEMES, THEME_TOKENS, UIS, accentLabel } from "./themes";
 import type { Accent, Theme, Tokens, Ui } from "./themes";
 import { CTS_APP_ANDROID, CTS_APP_IOS, CTS_CONTACT, CTS_FAQ, CTS_OBJETS_TROUVES, KUMM_CONTACT, isIOS } from "./links";
 import type { Layer } from "./kinds";
@@ -1145,34 +1145,25 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui): string {
 
 export function overlayLook(): string {
   const p = S.prefs;
-  const panel = S.overlay?.k === "look" ? S.overlay.panel : undefined;
-  const theme = THEMES.find(t => t.id === p.theme)?.label ?? "";
-  const ui = UIS.find(u => u.id === p.ui)?.label ?? "";
-  const accent = accentLabel(p.accent, p);
-  const themes = THEME_GROUPS.map(group =>
-    `<optgroup label="${group.label}">${group.themes.map(t => `<option value="${t.id}"${t.id === p.theme ? " selected" : ""}>${t.label}</option>`).join("")}</optgroup>`
-  ).join("");
+  const themes = THEMES.map(t => `<button class="look-option" data-theme-pick="${t.id}" aria-pressed="${p.theme === t.id}">${t.label}</button>`).join("");
   const styles = UIS.map(u => `<button class="look-option" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">${u.label}</button>`).join("");
   const accents = ACCENTS.map(a => {
     const label = accentLabel(a.id, p);
     const color = label === a.label ? a.color : p.ui === "elsass" ? "#F0806C" : p.ui === "ios" ? "#4A8EF5" : "#7BD8A6";
     return `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}"><span class="dot" style="background:${color}" aria-hidden="true">${check()}</span>${label}</button>`;
   }).join("");
-  return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad">
-    <div class="look-tiles">
-      <button class="look-tile" data-act="look-style" aria-expanded="${panel === "style"}">
-        <span class="look-tile-preview">${miniApp(p.theme, p.accent, p.ui)}</span><strong>Style des menus</strong><small>${ui}</small>
-      </button>
-      <button class="look-tile" data-act="look-color" aria-expanded="${panel === "color"}">
-        <span class="look-tile-preview look-colors" aria-hidden="true"><i></i><i></i><i></i></span><strong>Couleurs</strong><small>${theme} · ${accent}</small>
-      </button>
-    </div>
-    ${panel === "style" ? `<div class="look-options" role="group" aria-label="Styles des menus">${styles}</div>` : ""}
-    ${panel === "color" ? `<div class="look-controls">
-      <label class="look-select"><span>Palette</span><select id="look-palette">${themes}</select></label>
-      <div class="sub">Couleur d’accent</div><div class="accent-row">${accents}</div>
+  return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad look-page">
+    <section class="look-section" aria-labelledby="look-style-title">
+      <h2 id="look-style-title">Style des menus</h2>
+      <div class="look-preview">${miniApp(p.theme, p.accent, p.ui)}</div>
+      <div class="look-options" role="group" aria-labelledby="look-style-title">${styles}</div>
+    </section>
+    <section class="look-section" aria-labelledby="look-colors-title">
+      <h2 id="look-colors-title">Couleurs</h2>
+      <div class="look-options" role="group" aria-label="Palette">${themes}</div>
+      <div class="accent-row" role="group" aria-label="Couleur d’accent">${accents}</div>
       <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
-    </div>` : ""}
+    </section>
   </div></main></div>`;
 }
 

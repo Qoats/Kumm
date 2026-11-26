@@ -299,7 +299,7 @@ async function loadDepsNow(): Promise<void> {
 }
 
 /* ============ ÉVÉNEMENTS ============ */
-const CLICKABLE = "[data-tab],[data-act],[data-line],[data-ldir],[data-stop],[data-f],[data-fav],[data-mb],[data-sg],[data-nav],[data-layer],[data-poi],[data-poitrip],[data-bikenav],[data-mode],[data-smode],[data-dirk],[data-onb],[data-upd],[data-ride],[data-sel],[data-alerts],[data-aline],[data-wk],[data-wq],[data-goto],[data-follow],[data-jstop],[data-wpick],[data-accent-pick],[data-ui-pick],[data-darkmap],[data-bikest],[data-place],[data-pset],[data-arr],[data-arrlead],[data-arrat],[data-rep]";
+const CLICKABLE = "[data-tab],[data-act],[data-line],[data-ldir],[data-stop],[data-f],[data-fav],[data-mb],[data-sg],[data-nav],[data-layer],[data-poi],[data-poitrip],[data-bikenav],[data-mode],[data-smode],[data-dirk],[data-onb],[data-upd],[data-ride],[data-sel],[data-alerts],[data-aline],[data-wk],[data-wq],[data-goto],[data-follow],[data-jstop],[data-wpick],[data-accent-pick],[data-ui-pick],[data-theme-pick],[data-darkmap],[data-bikest],[data-place],[data-pset],[data-arr],[data-arrlead],[data-arrat],[data-rep]";
 
 app.addEventListener("click", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(CLICKABLE);
@@ -425,7 +425,8 @@ app.addEventListener("click", e => {
     return;
   }
   if (d.stepfree) { S.prefs.stepFree = !S.prefs.stepFree; savePrefs(S.prefs); render(); return; }
-  if (d.accentPick || d.uiPick || d.darkmap) {
+  if (d.themePick || d.accentPick || d.uiPick || d.darkmap) {
+    if (d.themePick) S.prefs.theme = d.themePick as Theme;
     if (d.uiPick) S.prefs.ui = d.uiPick as Ui;
     if (d.accentPick) S.prefs.accent = d.accentPick as Accent;
     if (d.darkmap) S.prefs.darkMap = !S.prefs.darkMap;
@@ -467,13 +468,6 @@ app.addEventListener("click", e => {
     case "mapBikes": showOnMap(["velhop", "velopark"], true); return;
     case "prefs": S.overlay = { k: "settings" }; break;
     case "look": S.overlay = { k: "look" }; break;
-    case "look-style":
-    case "look-color":
-      if (S.overlay?.k === "look") {
-        const panel = d.act === "look-style" ? "style" : "color";
-        S.overlay.panel = S.overlay.panel === panel ? undefined : panel;
-      }
-      break;
     case "stats": S.overlay = { k: "stats" }; break;
     case "noel": S.overlay = { k: "noel" }; break;
     case "stopPick": if (S.overlay?.k === "stop") S.overlay.pick = true; break;
@@ -769,11 +763,6 @@ app.addEventListener("input", e => {
 
 /* heure du trajet : champs date et heure du panneau (le choix n'est appliqué qu'avec « Valider ») */
 app.addEventListener("change", e => {
-  if (e.target instanceof HTMLSelectElement && e.target.id === "look-palette") {
-    S.prefs.theme = e.target.value as Theme;
-    savePrefs(S.prefs); applyTheme(S.prefs); render();
-    return;
-  }
   const t = e.target as HTMLInputElement, w = S.trip.whenDraft;
   if ((t.id === "sdate" || t.id === "stime") && S.overlay?.k === "stop") {
     const date = (document.getElementById("sdate") as HTMLInputElement | null)?.value, time = (document.getElementById("stime") as HTMLInputElement | null)?.value;

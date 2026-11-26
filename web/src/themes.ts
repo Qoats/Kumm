@@ -7,20 +7,15 @@ export type Ui = "elsass" | "ios" | "papier" | "kumm" | "epure" | "bulles" | "co
 export interface Prefs { theme: Theme; accent: Accent; ui: Ui; darkMap: boolean; /** itinéraires sans escaliers (ascenseurs, rampes) */ stepFree?: boolean; v?: number }
 export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsass", darkMap: true };
 
-export const THEME_GROUPS: { label: string; themes: { id: Theme; label: string }[] }[] = [
-  { label: "Système", themes: [{ id: "auto", label: "Automatique" }] },
-  { label: "Clairs", themes: [
-    { id: "light", label: "Menthe" },
-    { id: "sand", label: "Sable" }
-  ] },
-  { label: "Sombres", themes: [
-    { id: "dark", label: "Forêt" },
-    { id: "ocean", label: "Océan" },
-    { id: "night", label: "Nuit" }
-  ] },
-  { label: "Accessibilité", themes: [{ id: "contrast", label: "Contraste élevé" }] }
+export const THEMES: { id: Theme; label: string }[] = [
+  { id: "auto", label: "Automatique" },
+  { id: "light", label: "Menthe" },
+  { id: "sand", label: "Sable" },
+  { id: "dark", label: "Forêt" },
+  { id: "ocean", label: "Océan" },
+  { id: "night", label: "Nuit" },
+  { id: "contrast", label: "Contraste élevé" }
 ];
-export const THEMES = THEME_GROUPS.flatMap(group => group.themes);
 
 /** Couleurs principales proposées */
 export const ACCENTS: { id: Accent; label: string; color: string }[] = [
