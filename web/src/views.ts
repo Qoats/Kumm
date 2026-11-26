@@ -1149,8 +1149,8 @@ export function overlayLook(): string {
   const styles = UIS.map(u => `<button class="look-option look-style-option" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">${miniApp(p.theme, p.accent, u.id)}<span>${u.label}</span></button>`).join("");
   const accents = ACCENTS.map(a => {
     const label = accentLabel(a.id, p);
-    const color = label === a.label ? a.color : p.ui === "elsass" ? "#F0806C" : p.ui === "ios" ? "#4A8EF5" : "#7BD8A6";
-    return `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}"><span class="dot" style="background:${color}" aria-hidden="true">${check()}</span>${label}</button>`;
+    const fromStyle = label !== a.label;
+    return `<button class="acc${fromStyle ? " acc-default" : ""}${p.accent === a.id ? " on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}"><span class="dot"${fromStyle ? "" : ` style="background:${a.color}"`} aria-hidden="true">${fromStyle ? ic("sliders") : check()}</span>${label}</button>`;
   }).join("");
   return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad look-page">
     <section class="look-section" aria-labelledby="look-style-title">
@@ -1159,8 +1159,14 @@ export function overlayLook(): string {
     </section>
     <section class="look-section" aria-labelledby="look-colors-title">
       <h2 id="look-colors-title">Couleurs</h2>
-      <div class="look-options" role="group" aria-label="Palette">${themes}</div>
-      <div class="accent-row" role="group" aria-label="Couleur d’accent">${accents}</div>
+      <div class="look-color-group" role="group" aria-labelledby="look-background-label">
+        <h3 id="look-background-label">Fond de l’application</h3>
+        <div class="look-options">${themes}</div>
+      </div>
+      <div class="look-color-group" role="group" aria-labelledby="look-accent-label">
+        <h3 id="look-accent-label">Boutons et icônes</h3>
+        <div class="accent-row">${accents}</div>
+      </div>
       <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
     </section>
   </div></main></div>`;
