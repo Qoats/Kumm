@@ -7,18 +7,18 @@ export type Ui = "elsass" | "ios" | "papier" | "kumm" | "epure" | "bulles" | "co
 export interface Prefs { theme: Theme; accent: Accent; ui: Ui; darkMap: boolean; /** itinéraires sans escaliers (ascenseurs, rampes) */ stepFree?: boolean; v?: number }
 export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsass", darkMap: true };
 
-export const THEME_GROUPS: { label: string; themes: { id: Theme; label: string; swatch: string }[] }[] = [
-  { label: "Système", themes: [{ id: "auto", label: "Automatique", swatch: "linear-gradient(135deg,#F2F6F3 50%,#0D1612 50%)" }] },
+export const THEME_GROUPS: { label: string; themes: { id: Theme; label: string }[] }[] = [
+  { label: "Système", themes: [{ id: "auto", label: "Automatique" }] },
   { label: "Clairs", themes: [
-    { id: "light", label: "Menthe", swatch: "#F2F6F3" },
-    { id: "sand", label: "Sable", swatch: "#F5EFE4" }
+    { id: "light", label: "Menthe" },
+    { id: "sand", label: "Sable" }
   ] },
   { label: "Sombres", themes: [
-    { id: "dark", label: "Forêt", swatch: "#0D1612" },
-    { id: "ocean", label: "Océan", swatch: "#0A1222" },
-    { id: "night", label: "Nuit", swatch: "#000000" }
+    { id: "dark", label: "Forêt" },
+    { id: "ocean", label: "Océan" },
+    { id: "night", label: "Nuit" }
   ] },
-  { label: "Accessibilité", themes: [{ id: "contrast", label: "Contraste élevé", swatch: "linear-gradient(135deg,#000 50%,#fff 50%)" }] }
+  { label: "Accessibilité", themes: [{ id: "contrast", label: "Contraste élevé" }] }
 ];
 export const THEMES = THEME_GROUPS.flatMap(group => group.themes);
 
@@ -32,14 +32,14 @@ export const ACCENTS: { id: Accent; label: string; color: string }[] = [
 ];
 
 /** Formes d'interface proposées */
-export const UIS: { id: Ui; label: string; hint: string }[] = [
-  { id: "elsass",  label: "Alsace",  hint: "Accueil illustré" },
-  { id: "ios",     label: "Plans",   hint: "Listes et cartes espacées" },
-  { id: "papier",  label: "Papier",  hint: "Fiche horaire imprimée" },
-  { id: "kumm",    label: "Kumm classique", hint: "Tuiles et en-têtes colorés" },
-  { id: "epure",   label: "Épuré",   hint: "Contours fins, en-tête uni" },
-  { id: "bulles",  label: "Bulles",  hint: "Cartes très arrondies" },
-  { id: "compact", label: "Compact", hint: "Informations plus serrées" }
+export const UIS: { id: Ui; label: string }[] = [
+  { id: "elsass",  label: "Alsace" },
+  { id: "ios",     label: "Plans" },
+  { id: "papier",  label: "Papier" },
+  { id: "kumm",    label: "Kumm classique" },
+  { id: "epure",   label: "Épuré" },
+  { id: "bulles",  label: "Bulles" },
+  { id: "compact", label: "Compact" }
 ];
 
 export function accentLabel(accent: Accent, prefs: Prefs): string {

@@ -1116,7 +1116,7 @@ const PLANS_TOKENS: Record<"light" | "dark", Tokens> = {
   dark: { bg: "#000000", card: "#1C1C1E", ink: "#F2F2F7", mute: "#A1A1A8", line: "#38383A", chip: "#2C2C2E", dark: true }
 };
 
-function miniApp(theme: Theme, accent: Accent, ui: Ui, tiny = false): string {
+function miniApp(theme: Theme, accent: Accent, ui: Ui): string {
   const one = (th: Exclude<Theme, "auto">): string => {
     // forme « Papier » en automatique : ses propres couleurs papier (clair) et encre (sombre), comme dans style.css
     const paper = ui === "papier" && theme === "auto", plans = ui === "ios" && theme === "auto", elsass = ui === "elsass" && theme === "auto";
@@ -1140,33 +1140,39 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui, tiny = false): string {
   };
   // automatique : moitié clair, moitié sombre
   const inner = theme === "auto" ? `${one("light")}<div class="m-half">${one("dark")}</div>` : one(theme);
-  return `<span class="mini-wrap${tiny ? " tiny" : ""}" aria-hidden="true">${inner}</span>`;
+  return `<span class="mini-wrap" aria-hidden="true">${inner}</span>`;
 }
 
-/** Un aperçu des réglages sélectionnés, puis les choix d’apparence. */
 export function overlayLook(): string {
   const p = S.prefs;
-  const themes = THEME_GROUPS.map(group => `<div class="look-group" role="group" aria-label="${group.label}">
-    <h3>${group.label}</h3><div class="look-options">${group.themes.map(t => `<button class="look-option look-palette" data-theme-pick="${t.id}" aria-pressed="${p.theme === t.id}">
-      <span class="look-swatch" style="background:${t.swatch}" aria-hidden="true"></span><strong>${t.label}</strong></button>`).join("")}</div></div>`).join("");
-  const styleColor = p.ui === "elsass" ? "#B23A2B" : p.ui === "ios" ? "#155BD0" : "#1A6B4A";
+  const panel = S.overlay?.k === "look" ? S.overlay.panel : undefined;
+  const theme = THEMES.find(t => t.id === p.theme)?.label ?? "";
+  const ui = UIS.find(u => u.id === p.ui)?.label ?? "";
+  const accent = accentLabel(p.accent, p);
+  const themes = THEME_GROUPS.map(group =>
+    `<optgroup label="${group.label}">${group.themes.map(t => `<option value="${t.id}"${t.id === p.theme ? " selected" : ""}>${t.label}</option>`).join("")}</optgroup>`
+  ).join("");
+  const styles = UIS.map(u => `<button class="look-option" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">${u.label}</button>`).join("");
   const accents = ACCENTS.map(a => {
     const label = accentLabel(a.id, p);
-    const color = label === a.label ? a.color : styleColor;
-    return `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}">
-      <span class="dot" style="background:${color}" aria-hidden="true">${check()}</span>${label}</button>`;
+    const color = label === a.label ? a.color : p.ui === "elsass" ? "#F0806C" : p.ui === "ios" ? "#4A8EF5" : "#7BD8A6";
+    return `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}"><span class="dot" style="background:${color}" aria-hidden="true">${check()}</span>${label}</button>`;
   }).join("");
-  const uis = UIS.map(u => `<button class="look-option look-style" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}"><strong>${u.label}</strong><small>${u.hint}</small></button>`).join("");
   return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad">
-    <div class="look-hero">${miniApp(p.theme, p.accent, p.ui)}</div>
-    <h2 class="sub">Palettes de couleurs</h2>
-    ${themes}
-    <h2 class="sub">Style de l’interface</h2>
-    <div class="look-options">${uis}</div>
-    <h2 class="sub">Couleur d’accent</h2>
-    <div class="accent-row">${accents}</div>
-    <h2 class="sub">Carte</h2>
-    <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
+    <div class="look-tiles">
+      <button class="look-tile" data-act="look-style" aria-expanded="${panel === "style"}">
+        <span class="look-tile-preview">${miniApp(p.theme, p.accent, p.ui)}</span><strong>Style des menus</strong><small>${ui}</small>
+      </button>
+      <button class="look-tile" data-act="look-color" aria-expanded="${panel === "color"}">
+        <span class="look-tile-preview look-colors" aria-hidden="true"><i></i><i></i><i></i></span><strong>Couleurs</strong><small>${theme} · ${accent}</small>
+      </button>
+    </div>
+    ${panel === "style" ? `<div class="look-options" role="group" aria-label="Styles des menus">${styles}</div>` : ""}
+    ${panel === "color" ? `<div class="look-controls">
+      <label class="look-select"><span>Palette</span><select id="look-palette">${themes}</select></label>
+      <div class="sub">Couleur d’accent</div><div class="accent-row">${accents}</div>
+      <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
+    </div>` : ""}
   </div></main></div>`;
 }
 
@@ -1175,7 +1181,7 @@ export function overlaySettings(): string {
   const t = THEMES.find(x => x.id === p.theme), u = UIS.find(x => x.id === p.ui);
   return `<div class="overlay">${bar("Réglages")}<main><div class="pad">
     <div class="sub" style="margin-top:4px">Affichage</div>
-    <button class="look-link" data-act="look">${miniApp(p.theme, p.accent, p.ui, true)}<span><b>Apparence</b><small>${esc(t?.label ?? "")} · ${esc(u?.label ?? "")} · ${esc(accentLabel(p.accent, p))}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
+    <button class="look-link" data-act="look"><span><b>Apparence</b><small>${esc(t?.label ?? "")} · ${esc(u?.label ?? "")}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
     <div class="sub">Accessibilité</div>
     <button class="row-switch" data-stepfree="1" role="switch" aria-checked="${!!p.stepFree}"><span>Itinéraires sans escaliers<br><small style="color:var(--mute)">Ascenseurs et rampes pour les correspondances ; les ascenseurs en panne sont signalés sur la fiche des stations</small></span><span class="switch ${p.stepFree ? "on" : ""}"></span></button>
     ${STATIC_SITE ? "" : `<div class="sub">Alertes trafic</div>
