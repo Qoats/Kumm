@@ -1,4 +1,4 @@
-import { AUTONOMOUS, STATIC_SITE } from "./local";
+import { AUTONOMOUS, LOCAL_STATUS, STATIC_SITE } from "./local";
 import type { Place, Poi, Stop, StopDeparture } from "../../shared/types";
 import { CONTREMARQUE_TER, TER_STATIONS_EMS } from "../../shared/ter";
 import type { PlannedDeparture } from "./api";
@@ -1172,9 +1172,13 @@ export function overlayLook(): string {
   </div></main></div>`;
 }
 
+const CTS_DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+
 export function overlaySettings(): string {
   const p = S.prefs;
   const t = THEMES.find(x => x.id === p.theme), u = UIS.find(x => x.id === p.ui);
+  const ctsDate = Date.parse(LOCAL_STATUS.cts?.modified ?? "");
+  const ctsDateLabel = Number.isFinite(ctsDate) ? CTS_DATE.format(ctsDate) : "indisponible";
   return `<div class="overlay">${bar("Réglages")}<main><div class="pad">
     <div class="sub" style="margin-top:4px">Affichage</div>
     <button class="look-link" data-act="look"><span><b>Apparence</b><small>${esc(t?.label ?? "")} · ${esc(u?.label ?? "")}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
@@ -1185,7 +1189,9 @@ export function overlaySettings(): string {
     ${CONFIG.CTS_TRAFFIC && S.alerts.enabled ? alertSettings() : ""}`}
     <div class="sub">À propos</div>
     <div class="box" style="display:block"><div class="about"><img src="/favicon.svg" width="52" height="52" alt=""><div><b>Kumm · version ${VERSION}</b><div class="src" style="margin-top:2px">Transports de Strasbourg</div></div></div>
-      <div class="src">Horaires théoriques et arrêts : CTS / Eurométropole de Strasbourg · Licence Ouverte 2.0 <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts" target="_blank" rel="noopener noreferrer">Source</a><br>Parkings relais et places : Eurométropole de Strasbourg (open data, Licence Ouverte)<br>${STATIC_SITE ? "" : "Vélhop : flux GBFS nextbike / Eurométropole<br>"}Véloparks : CTS et Strasbourg Mobilités<br>Cartes et marche à pied : © contributeurs OpenStreetMap<br>Fond de carte : OpenFreeMap, © OpenMapTiles<br>Adresses : ${AUTONOMOUS ? '<a href="https://data.strasbourg.eu/explore/dataset/referentiel_adresse_eurometrostras/information/" target="_blank" rel="noopener noreferrer">Ville et Eurométropole de Strasbourg</a> · Licence Ouverte 2.0 · ' : ""}Base Adresse Nationale<br>Trajets : ${AUTONOMOUS ? "calcul local sur GTFS CTS / SNCF" : "Transitous (MOTIS)"}<br>Stations de tram : plan CartoMetro<br>Trains TER (gares, horaires théoriques) : SNCF open data ; voies ferrées : © contributeurs OpenStreetMap<br>Météo : Open-Meteo (CC BY 4.0)<br>Application indépendante, non affiliée à la CTS, à la SNCF ni à l’Eurométropole</div>
+      <div class="src">Horaires théoriques et arrêts : CTS / Eurométropole de Strasbourg · Licence Ouverte 2.0 <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts" target="_blank" rel="noopener noreferrer">Source</a><br>
+      ${AUTONOMOUS ? `Dernière mise à jour des horaires CTS : ${ctsDateLabel}<br>` : ""}
+      Parkings relais et places : Eurométropole de Strasbourg (open data, Licence Ouverte)<br>${STATIC_SITE ? "" : "Vélhop : flux GBFS nextbike / Eurométropole<br>"}Véloparks : CTS et Strasbourg Mobilités<br>Cartes et marche à pied : © contributeurs OpenStreetMap<br>Fond de carte : OpenFreeMap, © OpenMapTiles<br>Adresses : ${AUTONOMOUS ? '<a href="https://data.strasbourg.eu/explore/dataset/referentiel_adresse_eurometrostras/information/" target="_blank" rel="noopener noreferrer">Ville et Eurométropole de Strasbourg</a> · Licence Ouverte 2.0 · ' : ""}Base Adresse Nationale<br>Trajets : ${AUTONOMOUS ? "calcul local sur GTFS CTS / SNCF" : "Transitous (MOTIS)"}<br>Stations de tram : plan CartoMetro<br>Trains TER (gares, horaires théoriques) : SNCF open data ; voies ferrées : © contributeurs OpenStreetMap<br>Météo : Open-Meteo (CC BY 4.0)<br>Application indépendante, non affiliée à la CTS, à la SNCF ni à l’Eurométropole</div>
       <div class="src" style="margin-top:10px"><a href="https://kumm.fr/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="https://kumm.fr/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></div></div>
     ${STATIC_SITE ? `<a href="https://github.com/Qoats/Kumm/releases" target="_blank" rel="noopener">Télécharger l’application Android (GitHub)</a>` : ""}
     ${NATIVE || STATIC_SITE ? "" : `<a class="ghost" href="/deconnexion" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Se déconnecter</a>`}

@@ -16,12 +16,12 @@ const webGtfs: GtfsBridge = {
   async sync() {
     const r = await fetch("/data/manifest.json", { cache: "no-store" });
     if (!r.ok) throw Error("Données horaires indisponibles sur ce site (HTTP " + r.status + ")");
-    const m = (await r.json()) as { sources?: Partial<Record<Source, { revision?: string }>> };
+    const m = (await r.json()) as { sources?: Partial<Record<Source, { revision?: string; publishedAt?: string }>> };
     const out = {} as Record<Source, Status>;
     for (const s of ["cts", "ter"] as Source[]) {
-      const revision = m.sources?.[s]?.revision;
+      const { revision, publishedAt } = m.sources?.[s] ?? {};
       if (!revision) throw Error("Manifeste de données incomplet : " + s.toUpperCase());
-      out[s] = { revision, checked: Date.now() };
+      out[s] = { revision, checked: Date.now(), modified: publishedAt };
     }
     return out;
   },
@@ -121,6 +121,7 @@ export async function localInit(): Promise<void> {
 
 async function importArchives(available: Record<Source, Status>): Promise<string[]> {
   const errors: string[] = [];
+  const previousCtsDate = LOCAL_STATUS.cts?.modified;
   let changed = false;
   for (const source of ["cts", "ter"] as Source[]) {
     const next = available[source], old = LOCAL_STATUS[source];
@@ -137,10 +138,13 @@ async function importArchives(available: Record<Source, Status>): Promise<string
           await rpc({ method: "save", source, value: { bytes, ...next } }, bytes.buffer instanceof ArrayBuffer ? [bytes.buffer] : []);
         }
         changed = true;
-      } else if (next.checked !== old.checked) await rpc({ method: "checked", source, checked: next.checked });
+      } else if (next.checked !== old.checked || (next.modified && next.modified !== old.modified)) {
+        await rpc({ method: "checked", source, checked: next.checked, modified: next.modified });
+      }
     } catch (e) { errors.push(source.toUpperCase() + " : " + String(e)); }
   }
   LOCAL_STATUS = await rpc({ method: "status" });
+  if (LOCAL_STATUS.cts?.modified !== previousCtsDate) window.dispatchEvent(new Event("kumm:gtfs-date"));
   if (changed) window.dispatchEvent(new Event("kumm:gtfs"));
   return errors;
 }
