@@ -1155,7 +1155,7 @@ export function overlayLook(): string {
   return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad look-page">
     <section class="look-section" aria-labelledby="look-style-title">
       <h2 id="look-style-title">Style des menus</h2>
-      <div class="look-options" role="group" aria-labelledby="look-style-title">${styles}</div>
+      <div class="look-style-scroll" data-scroll="look-styles" role="group" aria-labelledby="look-style-title">${styles}</div>
     </section>
     <section class="look-section" aria-labelledby="look-colors-title">
       <h2 id="look-colors-title">Couleurs</h2>
