@@ -726,7 +726,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
    ============================================================ */
 .mini-wrap{--s:.4;display:block;position:relative;width:calc(300px * var(--s));height:calc(318px * var(--s));border-radius:calc(14px + 20px * var(--s));overflow:hidden;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.25)}
 .mini-wrap.tiny{--s:.22}
-.look-hero .mini-wrap{--s:1;margin:0 auto;box-shadow:0 0 0 1px var(--line);border-radius:var(--r)}
+.look-hero .mini-wrap{--s:.62;box-shadow:0 0 0 1px var(--line);border-radius:var(--r)}
 .mini{position:absolute;left:0;top:0;width:300px;height:318px;transform:scale(var(--s));transform-origin:0 0;background:var(--m-bg);color:var(--m-ink);font-family:var(--font);text-align:left;padding:16px 14px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;--mr:18px}
 .m-half{position:absolute;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .m-head{display:flex;align-items:flex-start;gap:6px;margin-bottom:2px}
@@ -765,21 +765,22 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 .mini.hc .m-tile,.mini.hc .m-head i{box-shadow:0 0 0 2px #fff}
 /* cartes de choix */
 .look-hero{display:flex;justify-content:center;margin-bottom:4px}
-.look-row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px;margin:0 -16px;padding-left:16px;padding-right:16px}
-.look-row::-webkit-scrollbar{display:none}
-.look-card{flex:none;width:136px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 10px;border-radius:20px;background:var(--card);box-shadow:var(--sh);border:2px solid transparent;text-align:center}
-.look-card.on{border-color:var(--accent)}
-.look-card .mini-wrap{margin-bottom:6px}
-.look-card strong{font-size:14px}
-.look-card small{color:var(--mute);font-size:11.5px;line-height:1.25}
+.look-group + .look-group{margin-top:12px}
+.look-group h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.look-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px}
+.look-option{min-width:0;min-height:44px;display:flex;gap:8px;align-items:center;padding:8px 10px;border:2px solid var(--line);border-radius:var(--r);background:var(--card);text-align:left}
+.look-option[aria-pressed="true"]{border-color:var(--accent);background:var(--chip)}
+.look-option strong{font-size:14px}
+.look-style{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+.look-style small{color:var(--mute);font-size:12px;line-height:1.25}
+.look-swatch{width:18px;height:18px;flex:none;border-radius:50%;border:1px solid var(--line)}
 .look-link{width:100%;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;text-align:left}
 .look-link>span:not(.mini-wrap){flex:1;display:flex;flex-direction:column;gap:2px}
 .look-link b{font-size:16px}
 .look-link small{color:var(--mute);font-size:13px}
 .item .pick{width:24px;height:24px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
 .item .pick svg{width:15px;height:15px;stroke:var(--on-accent);fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-:root[data-scheme="contrast"] .look-card,:root[data-scheme="contrast"] .look-link,:root[data-scheme="contrast"] .look-hero{border:2px solid #fff;box-shadow:none}
-:root[data-scheme="contrast"] .look-card.on{border-color:var(--accent)}
+:root[data-scheme="contrast"] .look-link,:root[data-scheme="contrast"] .look-hero .mini-wrap{border:2px solid #fff;box-shadow:none}
 .fcode{cursor:pointer}
 
 /* « Accessible avec Badgéo » (gares de la contremarque TER) */
@@ -1077,9 +1078,8 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 .mini.ui-papier .m-bike{background:transparent}
 .mini.ui-papier .m-bike b{color:var(--m-mute);font-family:"IBM Plex Mono",monospace;font-weight:600}
 .mini.ui-papier .m-n{color:var(--m-ink);font-family:"IBM Plex Mono",monospace;font-weight:600}
-:root[data-ui="papier"] .look-card{border-radius:6px;background:transparent;border:1px solid var(--line)}
-:root[data-ui="papier"] .look-card.on{border:2px solid var(--ink)}
-:root[data-ui="papier"] .look-card .mini-wrap,:root[data-ui="papier"] .look-link .mini-wrap{border-radius:4px}
+:root[data-ui="papier"] .look-option{border-radius:6px}
+:root[data-ui="papier"] .look-link .mini-wrap{border-radius:4px}
 :root[data-ui="papier"] .row-switch,:root[data-ui="papier"] .look-link{background:transparent;border-radius:0;box-shadow:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-left:0;padding-right:0}
 
 /* ================================================================================================================
@@ -1215,8 +1215,6 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 :root[data-ui="ios"] .whenlink{color:var(--accent);font-weight:500}
 :root[data-ui="ios"] .overlay{background:var(--bg)}
 :root[data-ui="ios"] .pgrp,:root[data-ui="ios"] .bfc,:root[data-ui="ios"] .reppick,:root[data-ui="ios"] .whenbox,:root[data-ui="ios"] .noelhead,:root[data-ui="ios"] .row-switch,:root[data-ui="ios"] .look-link{background:var(--card);border-radius:12px;box-shadow:none;border:0}
-:root[data-ui="ios"] .look-card{border-radius:12px;background:var(--card);box-shadow:none;border:2px solid transparent}
-:root[data-ui="ios"] .look-card.on{border-color:var(--accent)}
 :root[data-ui="ios"] .rep{border-radius:12px;background:var(--card)}
 :root[data-ui="ios"] .fapprox,:root[data-ui="ios"] .fstall{border-radius:12px}
 :root[data-ui="ios"] .modal .dlg{border-radius:14px}
@@ -1379,8 +1377,6 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 :root[data-ui="elsass"] .whenlink{color:var(--accent);font-weight:500}
 :root[data-ui="elsass"] .overlay{background:var(--bg)}
 :root[data-ui="elsass"] .pgrp,:root[data-ui="elsass"] .bfc,:root[data-ui="elsass"] .reppick,:root[data-ui="elsass"] .whenbox,:root[data-ui="elsass"] .noelhead,:root[data-ui="elsass"] .row-switch,:root[data-ui="elsass"] .look-link{background:var(--card);border-radius:16px;box-shadow:none;border:0}
-:root[data-ui="elsass"] .look-card{border-radius:16px;background:var(--card);box-shadow:none;border:2px solid transparent}
-:root[data-ui="elsass"] .look-card.on{border-color:var(--accent)}
 :root[data-ui="elsass"] .rep{border-radius:16px;background:var(--card)}
 :root[data-ui="elsass"] .fapprox,:root[data-ui="elsass"] .fstall{border-radius:16px}
 :root[data-ui="elsass"] .modal .dlg{border-radius:14px}

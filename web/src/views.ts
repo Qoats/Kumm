@@ -8,7 +8,7 @@ import { ALL_LINES, COLORS, DIRS, TRAMS, isHub, lineText, MESSAGES, MSG_STATE, h
 import type { TrafficMsg } from "./data";
 import { KINDS, LAYERS } from "./kinds";
 import { bundledStopCounts } from "./map-stops";
-import { ACCENTS, ACCENT_TOKENS, THEMES, THEME_TOKENS, UIS } from "./themes";
+import { ACCENTS, ACCENT_TOKENS, THEMES, THEME_GROUPS, THEME_TOKENS, UIS, accentLabel } from "./themes";
 import type { Accent, Theme, Tokens, Ui } from "./themes";
 import { CTS_APP_ANDROID, CTS_APP_IOS, CTS_CONTACT, CTS_FAQ, CTS_OBJETS_TROUVES, KUMM_CONTACT, isIOS } from "./links";
 import type { Layer } from "./kinds";
@@ -1143,34 +1143,39 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui, tiny = false): string {
   return `<span class="mini-wrap${tiny ? " tiny" : ""}" aria-hidden="true">${inner}</span>`;
 }
 
-/** Apparence : thème, couleur principale et forme de l'interface, chacun avec un aperçu de l'application */
+/** Un aperçu des réglages sélectionnés, puis les choix d’apparence. */
 export function overlayLook(): string {
   const p = S.prefs;
-  const themes = THEMES.map(t => `<button class="look-card${p.theme === t.id ? " on" : ""}" data-theme-pick="${t.id}" aria-pressed="${p.theme === t.id}">
-      ${miniApp(t.id, p.accent, p.ui)}<strong>${t.label}</strong><small>${t.hint}</small></button>`).join("");
-  const accents = ACCENTS.map(a => `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}" aria-label="${a.label}">
-      <span class="dot" style="background:${a.color}">${check()}</span>${a.label}</button>`).join("");
-  const uis = UIS.map(u => `<button class="look-card${p.ui === u.id ? " on" : ""}" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">
-      ${miniApp(p.theme, p.accent, u.id)}<strong>${u.label}</strong><small>${u.hint}</small></button>`).join("");
+  const themes = THEME_GROUPS.map(group => `<div class="look-group" role="group" aria-label="${group.label}">
+    <h3>${group.label}</h3><div class="look-options">${group.themes.map(t => `<button class="look-option look-palette" data-theme-pick="${t.id}" aria-pressed="${p.theme === t.id}">
+      <span class="look-swatch" style="background:${t.swatch}" aria-hidden="true"></span><strong>${t.label}</strong></button>`).join("")}</div></div>`).join("");
+  const styleColor = p.ui === "elsass" ? "#B23A2B" : p.ui === "ios" ? "#155BD0" : "#1A6B4A";
+  const accents = ACCENTS.map(a => {
+    const label = accentLabel(a.id, p);
+    const color = label === a.label ? a.color : styleColor;
+    return `<button class="acc ${p.accent === a.id ? "on" : ""}" data-accent-pick="${a.id}" aria-pressed="${p.accent === a.id}">
+      <span class="dot" style="background:${color}" aria-hidden="true">${check()}</span>${label}</button>`;
+  }).join("");
+  const uis = UIS.map(u => `<button class="look-option look-style" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}"><strong>${u.label}</strong><small>${u.hint}</small></button>`).join("");
   return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad">
     <div class="look-hero">${miniApp(p.theme, p.accent, p.ui)}</div>
-    <div class="sub">Thème</div>
-    <div class="look-row" data-scroll="look-themes">${themes}</div>
-    <div class="sub">Couleur principale</div>
+    <h2 class="sub">Palettes de couleurs</h2>
+    ${themes}
+    <h2 class="sub">Style de l’interface</h2>
+    <div class="look-options">${uis}</div>
+    <h2 class="sub">Couleur d’accent</h2>
     <div class="accent-row">${accents}</div>
-    <div class="sub">Forme de l’interface</div>
-    <div class="look-row" data-scroll="look-uis">${uis}</div>
-    <div class="sub">Carte</div>
+    <h2 class="sub">Carte</h2>
     <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
   </div></main></div>`;
 }
 
 export function overlaySettings(): string {
   const p = S.prefs;
-  const t = THEMES.find(x => x.id === p.theme), u = UIS.find(x => x.id === p.ui), c = ACCENTS.find(x => x.id === p.accent);
+  const t = THEMES.find(x => x.id === p.theme), u = UIS.find(x => x.id === p.ui);
   return `<div class="overlay">${bar("Réglages")}<main><div class="pad">
-    <div class="sub" style="margin-top:4px">Apparence</div>
-    <button class="look-link" data-act="look">${miniApp(p.theme, p.accent, p.ui, true)}<span><b>Thème, couleur et forme</b><small>${esc(t?.label ?? "")} · ${esc(c?.label ?? "")} · ${esc(u?.label ?? "")}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
+    <div class="sub" style="margin-top:4px">Affichage</div>
+    <button class="look-link" data-act="look">${miniApp(p.theme, p.accent, p.ui, true)}<span><b>Apparence</b><small>${esc(t?.label ?? "")} · ${esc(u?.label ?? "")} · ${esc(accentLabel(p.accent, p))}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
     <div class="sub">Accessibilité</div>
     <button class="row-switch" data-stepfree="1" role="switch" aria-checked="${!!p.stepFree}"><span>Itinéraires sans escaliers<br><small style="color:var(--mute)">Ascenseurs et rampes pour les correspondances ; les ascenseurs en panne sont signalés sur la fiche des stations</small></span><span class="switch ${p.stepFree ? "on" : ""}"></span></button>
     ${STATIC_SITE ? "" : `<div class="sub">Alertes trafic</div>
