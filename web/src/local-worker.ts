@@ -93,7 +93,8 @@ self.onmessage = async (e: MessageEvent) => {
     } else if (method === "checked") {
       const old = state[source as Source];
       if (!old) throw Error("Réponse 304 sans copie locale");
-      const next = { ...old, checked: e.data.checked }; await stored(source, next); state[source as Source] = next; result = true;
+      const next = { ...old, checked: e.data.checked, modified: e.data.modified || old.modified };
+      await stored(source, next); state[source as Source] = next; result = true;
     } else result = await request(path);
     self.postMessage({ id, result });
   } catch (error) { self.postMessage({ id, error: error instanceof Error ? error.message : String(error) }); }

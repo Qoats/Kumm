@@ -1059,6 +1059,7 @@ async function refreshLocal(): Promise<void> {
 }
 if (AUTONOMOUS) {
   window.addEventListener("kumm:gtfs-state", () => render());
+  window.addEventListener("kumm:gtfs-date", () => { if (S.overlay?.k === "settings") render(); });
   window.addEventListener("kumm:gtfs", () => {
     if (realInitialized) void refreshLocalCatalog().catch(console.warn);
     else localCatalogPending = true;
