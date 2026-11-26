@@ -1,6 +1,5 @@
-## Kumm 0.54.2
+## Kumm 0.54.3
 
-- Le bouton de localisation demande une nouvelle position et relance la recherche avec une précision accrue si la première tentative échoue.
-- L’animation Kumm démarre après le retrait de l’écran de lancement Android.
-- Sur l’accueil Alsace, le dessin des maisons et du tram suit le défilement sans redimensionner l’en-tête.
-- Le chargement des horaires peut reprendre après une interruption.
+- Retour haptique sur les boutons, selon les réglages Android.
+- Les styles de l’interface défilent horizontalement, avec un aperçu dans chaque bouton. Les couleurs se règlent sur le même écran.
+- La date de mise à jour des horaires CTS utilisés est affichée dans Réglages → À propos.
