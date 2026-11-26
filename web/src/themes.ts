@@ -7,16 +7,20 @@ export type Ui = "elsass" | "ios" | "papier" | "kumm" | "epure" | "bulles" | "co
 export interface Prefs { theme: Theme; accent: Accent; ui: Ui; darkMap: boolean; /** itinéraires sans escaliers (ascenseurs, rampes) */ stepFree?: boolean; v?: number }
 export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsass", darkMap: true };
 
-/** Thèmes proposés dans les réglages (couleurs de l'aperçu) */
-export const THEMES: { id: Theme; label: string; hint: string; bg: string; bar: string }[] = [
-  { id: "auto",     label: "Automatique",      hint: "suit le thème du système", bg: "linear-gradient(135deg,#F2F6F3 50%,#0D1612 50%)", bar: "#DDF2E8" },
-  { id: "light",    label: "Menthe",           hint: "clair et frais",       bg: "#F2F6F3", bar: "#FFFFFF" },
-  { id: "sand",     label: "Sable",            hint: "clair et chaleureux",  bg: "#F5EFE4", bar: "#FFFCF6" },
-  { id: "dark",     label: "Forêt",            hint: "sombre et reposant",   bg: "#0D1612", bar: "#15211B" },
-  { id: "ocean",    label: "Océan",            hint: "bleu nuit profond",    bg: "#0A1222", bar: "#13203A" },
-  { id: "night",    label: "Nuit",             hint: "noir pur, sobre en batterie", bg: "#000000", bar: "#141416" },
-  { id: "contrast", label: "Contraste élevé",  hint: "lisible en plein soleil", bg: "#000000", bar: "#FFFFFF" }
+export const THEME_GROUPS: { label: string; themes: { id: Theme; label: string; swatch: string }[] }[] = [
+  { label: "Système", themes: [{ id: "auto", label: "Automatique", swatch: "linear-gradient(135deg,#F2F6F3 50%,#0D1612 50%)" }] },
+  { label: "Clairs", themes: [
+    { id: "light", label: "Menthe", swatch: "#F2F6F3" },
+    { id: "sand", label: "Sable", swatch: "#F5EFE4" }
+  ] },
+  { label: "Sombres", themes: [
+    { id: "dark", label: "Forêt", swatch: "#0D1612" },
+    { id: "ocean", label: "Océan", swatch: "#0A1222" },
+    { id: "night", label: "Nuit", swatch: "#000000" }
+  ] },
+  { label: "Accessibilité", themes: [{ id: "contrast", label: "Contraste élevé", swatch: "linear-gradient(135deg,#000 50%,#fff 50%)" }] }
 ];
+export const THEMES = THEME_GROUPS.flatMap(group => group.themes);
 
 /** Couleurs principales proposées */
 export const ACCENTS: { id: Accent; label: string; color: string }[] = [
@@ -29,14 +33,19 @@ export const ACCENTS: { id: Accent; label: string; color: string }[] = [
 
 /** Formes d'interface proposées */
 export const UIS: { id: Ui; label: string; hint: string }[] = [
-  { id: "elsass",  label: "Alsace",  hint: "rouge brique, à l’alsacienne" },
-  { id: "ios",     label: "Plans",   hint: "listes claires, comme sur iPhone" },
-  { id: "papier",  label: "Papier",  hint: "sobre, comme une fiche horaire" },
-  { id: "kumm",    label: "Kumm",    hint: "l’ancienne interface" },
-  { id: "epure",   label: "Épuré",   hint: "sobre, sans couleur en haut" },
-  { id: "bulles",  label: "Bulles",  hint: "tout en rondeur" },
-  { id: "compact", label: "Compact", hint: "plus d’infos à l’écran" }
+  { id: "elsass",  label: "Alsace",  hint: "Accueil illustré" },
+  { id: "ios",     label: "Plans",   hint: "Listes et cartes espacées" },
+  { id: "papier",  label: "Papier",  hint: "Fiche horaire imprimée" },
+  { id: "kumm",    label: "Kumm classique", hint: "Tuiles et en-têtes colorés" },
+  { id: "epure",   label: "Épuré",   hint: "Contours fins, en-tête uni" },
+  { id: "bulles",  label: "Bulles",  hint: "Cartes très arrondies" },
+  { id: "compact", label: "Compact", hint: "Informations plus serrées" }
 ];
+
+export function accentLabel(accent: Accent, prefs: Prefs): string {
+  if (accent === "green" && prefs.theme === "auto" && ["elsass", "ios", "papier"].includes(prefs.ui)) return "Couleur du style";
+  return ACCENTS.find(a => a.id === accent)?.label ?? "";
+}
 
 /** Fond clair ou sombre de chaque thème (le reste du style en découle), et sa palette propre */
 const SCHEME: Record<Exclude<Theme, "auto">, "light" | "dark" | "contrast"> = { light: "light", sand: "light", dark: "dark", ocean: "dark", night: "dark", contrast: "contrast" };
