@@ -1024,7 +1024,11 @@ if (Capacitor.isNativePlatform()) {
 
 /* thème : appliqué au démarrage, et mis à jour si le téléphone change de mode (clair/sombre) en mode automatique */
 applyTheme(S.prefs);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.prefs.theme === "auto") applyTheme(S.prefs); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (S.prefs.theme !== "auto") return;
+  applyTheme(S.prefs);
+  if (S.overlay?.k === "look") render();
+});
 
 /* pour inspecter les données dans la console du navigateur : __kumm.STOPS, __kumm.LINE_MODES */
 (window as unknown as { __kumm: unknown }).__kumm = { STOPS, POIS, LINE_MODES, LINE_NAMES, kindOfStop, S, render, ride: rideDebug, LOCAL_STATE };
