@@ -42,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KummWidgets.class);
         registerPlugin(KummGtfs.class);
         registerPlugin(KummTrip.class);
+        registerPlugin(KummHaptics.class);
         super.onCreate(savedInstanceState);
         getWindow().setBackgroundDrawable(new ColorDrawable(0xFF136342));
         if (bridge == null) { webReady = true; return; }
