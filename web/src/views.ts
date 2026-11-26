@@ -1130,7 +1130,8 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui): string {
     const vars = `--m-bg:${t.bg};--m-card:${t.card};--m-ink:${t.ink};--m-mute:${t.mute};--m-line:${t.line};--m-chip:${t.chip};--m-a:${a[0]};--m-ha:${ha};--m-hb:${hb};--m-soft:${a[3]}`;
     const chip = (l: string): string => `<span class="mc" style="background:${COLORS[l]};color:${lineText(l)}">${l}</span>`;
     return `<div class="mini ui-${ui}${th === "contrast" ? " hc" : ""}" style="${vars}" aria-hidden="true">
-      <div class="m-head"><span><small>Mardi 28 octobre</small><b>Bonsoir</b></span><i></i><i></i></div>
+      <div class="m-head"><span><small>Mardi 28 octobre</small><b>${ui === "elsass" ? "Güete Owe !" : "Bonsoir"}</b></span><i></i><i></i></div>
+      ${ui === "elsass" ? TOWN.replaceAll("kumm-hand", "kumm-hand-preview") : ""}
       <div class="m-go"><small>NAVIGUER</small><b>Choisir une destination</b></div>
       <div class="m-row"><div class="m-tile"><b>★ Homme de Fer</b><p>${chip("A")}<span>Illkirch</span><em>2′</em></p><p>${chip("D")}<span>Kehl</span><em>5′</em></p></div>
         <div class="m-tile"><b>★ République</b><p>${chip("B")}<span>Hoenheim</span><em>3′</em></p><p>${chip("E")}<span>Robertsau</span><em>6′</em></p></div></div>
@@ -1138,15 +1139,14 @@ function miniApp(theme: Theme, accent: Accent, ui: Ui): string {
 
     </div>`;
   };
-  // automatique : moitié clair, moitié sombre
-  const inner = theme === "auto" ? `${one("light")}<div class="m-half">${one("dark")}</div>` : one(theme);
+  const inner = one(theme === "auto" ? (document.documentElement.dataset.scheme === "dark" ? "dark" : "light") : theme);
   return `<span class="mini-wrap" aria-hidden="true">${inner}</span>`;
 }
 
 export function overlayLook(): string {
   const p = S.prefs;
   const themes = THEMES.map(t => `<button class="look-option" data-theme-pick="${t.id}" aria-pressed="${p.theme === t.id}">${t.label}</button>`).join("");
-  const styles = UIS.map(u => `<button class="look-option" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">${u.label}</button>`).join("");
+  const styles = UIS.map(u => `<button class="look-option look-style-option" data-ui-pick="${u.id}" aria-pressed="${p.ui === u.id}">${miniApp(p.theme, p.accent, u.id)}<span>${u.label}</span></button>`).join("");
   const accents = ACCENTS.map(a => {
     const label = accentLabel(a.id, p);
     const color = label === a.label ? a.color : p.ui === "elsass" ? "#F0806C" : p.ui === "ios" ? "#4A8EF5" : "#7BD8A6";
@@ -1155,7 +1155,6 @@ export function overlayLook(): string {
   return `<div class="overlay">${bar("Apparence", "prefs")}<main><div class="pad look-page">
     <section class="look-section" aria-labelledby="look-style-title">
       <h2 id="look-style-title">Style des menus</h2>
-      <div class="look-preview">${miniApp(p.theme, p.accent, p.ui)}</div>
       <div class="look-options" role="group" aria-labelledby="look-style-title">${styles}</div>
     </section>
     <section class="look-section" aria-labelledby="look-colors-title">
