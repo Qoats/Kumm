@@ -1072,3 +1072,5 @@ if (AUTONOMOUS) {
   onScheduleNetworkReady(checkSchedules);
   setInterval(checkSchedules, STATIC_SITE ? 3600000 : 60_000);
 }
+
+// François SIROUX

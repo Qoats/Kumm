@@ -20,3 +20,5 @@ export const PR_SITES: PrSite[] = [
   { id: "pr-poteries",  name: "Poteries",                       lat: 48.5833504860946, lon: 7.69108730315623, capacity: 102 },
   { id: "pr-kibitzenau", name: "Kibitzenau",                    lat: 48.5556289,       lon: 7.7677689,       capacity: 93 }
 ];
+
+// François SIROUX

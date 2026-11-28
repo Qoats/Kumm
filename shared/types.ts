@@ -79,3 +79,5 @@ export interface Poi {
   /** ex. « 212 places libres sur 400 » */
   info?: string;
 }
+
+// François SIROUX

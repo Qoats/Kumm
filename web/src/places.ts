@@ -51,3 +51,5 @@ export function buildVeloparks(stops: Stop[]): Poi[] {
   VELOPARCS_CENTRE.forEach((v, i) => out.push({ id: `velopark-c${i}`, kind: "velopark", name: v.name, lat: v.lat, lon: v.lon, x: 0, y: 0, info: v.info }));
   return out;
 }
+
+// François SIROUX

@@ -106,3 +106,4 @@ export async function diag(res: ServerResponse): Promise<void> {
   send(res, 200, "application/json; charset=utf-8", JSON.stringify(out, null, 2));
 }
 
+// François SIROUX

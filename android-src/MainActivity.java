@@ -53,3 +53,5 @@ public class MainActivity extends BridgeActivity {
         bridge.getWebView().getSettings().setTextZoom(Math.max(100, Math.min(140, Math.round(fontScale * 100))));
     }
 }
+
+// François SIROUX

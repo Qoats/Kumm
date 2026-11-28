@@ -19,3 +19,5 @@ try {
 console.log(`Voies ferrées : ${rail.points ? rail.points + " points" : "aucune (trains en ligne droite entre deux gares)"}`);
 
 export const railBetween = rail.railBetween;
+
+// François SIROUX

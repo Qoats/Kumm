@@ -138,3 +138,5 @@ export function logoutRoute(res: ServerResponse): void {
   res.writeHead(303, { Location: "/connexion", "Set-Cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
   res.end();
 }
+
+// François SIROUX

@@ -254,3 +254,5 @@ setInterval(() => {
 function vibrate(pattern: number[]): void {
   try { navigator.vibrate?.(pattern); } catch { /* rien */ }
 }
+
+// François SIROUX

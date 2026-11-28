@@ -3,3 +3,5 @@
     <solid android:color="@color/w_soft" />
     <corners android:radius="14dp" />
 </shape>
+
+<!-- François SIROUX -->

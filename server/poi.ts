@@ -82,3 +82,5 @@ export async function parkingsRelais(): Promise<PoiItem[]> {
 }
 
 export const poiResult = (items: PoiItem[]): CtsResult => ({ status: 200, type: "application/json", body: JSON.stringify({ items }) });
+
+// François SIROUX

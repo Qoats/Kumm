@@ -14,3 +14,5 @@ const config: CapacitorConfig = {
 };
 
 export default config;
+
+// François SIROUX

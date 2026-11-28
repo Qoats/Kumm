@@ -64,3 +64,5 @@ for (const [name, st] of views) {
 console.log(`\n${bad ? bad + " zone(s) qui bougent" : "Aucune zone ne bouge"} | erreurs JS : ${errs.length ? errs : "aucune"}`);
 await b.close();
 process.exit(bad || errs.length ? 1 : 0);
+
+// François SIROUX

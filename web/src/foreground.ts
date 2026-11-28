@@ -6,3 +6,5 @@ export function foregroundClock(tick: () => void, scheduler = { set: (fn: () => 
     if (!active && timer !== undefined) { scheduler.clear(timer); timer = undefined; }
   };
 }
+
+// François SIROUX

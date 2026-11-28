@@ -95,3 +95,5 @@ export async function widgetData(
   }
   return json({ erreur: "Widget inconnu" }, 404);
 }
+
+// François SIROUX

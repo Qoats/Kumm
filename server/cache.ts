@@ -40,3 +40,5 @@ export function cacheSweep(now = Date.now()): number {
 }
 
 export const cacheSize = (): number => store.size;
+
+// François SIROUX

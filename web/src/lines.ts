@@ -84,3 +84,5 @@ export function parseLineInfo(json: unknown): LineInfo {
 
 /** Ancienne forme : seulement les modes */
 export const parseLineModes = (json: unknown): Record<string, Layer> => parseLineInfo(json).modes;
+
+// François SIROUX

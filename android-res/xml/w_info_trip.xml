@@ -3,3 +3,5 @@
     android:minWidth="110dp" android:minHeight="110dp" android:targetCellWidth="2" android:targetCellHeight="2"
     android:updatePeriodMillis="1800000" android:initialLayout="@layout/w_trip" android:previewImage="@drawable/w_preview_trip"
     android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" android:description="@string/w_desc_trip" />
+
+<!-- François SIROUX -->

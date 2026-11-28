@@ -169,3 +169,5 @@ export function syncLocal(manual = true): Promise<void> {
   })
     .finally(() => { syncing = undefined; });
 }
+
+// François SIROUX

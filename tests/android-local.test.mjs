@@ -118,3 +118,5 @@ test('local vehicle engine: positions follow the official timetable, with layove
   assert.match(tripCode(out), /^ori\w*a\d{6}1200$/);
   assert.equal(f.scheduledCourses(day).courses.every(c => c.realTime === false), true);
 });
+
+// François SIROUX

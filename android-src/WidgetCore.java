@@ -403,3 +403,5 @@ public final class WidgetCore {
         return message(c, v, text);
     }
 }
+
+// François SIROUX

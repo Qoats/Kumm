@@ -29,3 +29,5 @@ if (shapes.removedKm > 0) console.log(`Tracés des lignes : ${shapes.removedKm.t
 console.log(`Tracés des lignes : ${shapes.lines ? shapes.lines + " lignes" : "aucun (véhicules en ligne droite entre deux arrêts)"}`);
 
 export const pathBetween = shapes.pathBetween;
+
+// François SIROUX

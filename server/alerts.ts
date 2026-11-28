@@ -186,3 +186,5 @@ export function startAlerts(load: () => Promise<TrafficMessage[]>): void {
 
 /** Pour /health (aucun jeton n'est affiché) */
 export const alertsStatus = (): Record<string, unknown> => ({ actives: !!account, abonnes: subs.size, ...counts, derniere_erreur: counts.derniere_erreur || null });
+
+// François SIROUX

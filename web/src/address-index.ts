@@ -51,3 +51,5 @@ export function createAddressIndex(rows: StreetAddresses[]): (query: string) => 
     return matches.sort((a, b) => b.score - a.score || a.place.label.localeCompare(b.place.label, "fr")).slice(0, 5).map(x => x.place);
   };
 }
+
+// François SIROUX

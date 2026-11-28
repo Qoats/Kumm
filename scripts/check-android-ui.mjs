@@ -113,3 +113,5 @@ try {
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ result: "passed", checks }));
 } finally { await browser.close(); }
+
+// François SIROUX

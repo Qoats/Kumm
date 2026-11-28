@@ -67,3 +67,5 @@ export function extractPoints(json: unknown): RawPoint[] {
   walk(json, 0);
   return out;
 }
+
+// François SIROUX

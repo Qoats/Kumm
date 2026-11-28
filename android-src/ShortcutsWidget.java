@@ -4,3 +4,5 @@ package fr.kumm.app;
 public class ShortcutsWidget extends KummWidget {
     @Override protected String type() { return "shortcuts"; }
 }
+
+// François SIROUX

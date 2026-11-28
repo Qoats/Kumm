@@ -38,3 +38,5 @@ test("le paquet livré avec l'appli contient le centre de Strasbourg à tous les
   }
   assert.equal(findTile(p, 14, tileX(2.35, 14), tileY(48.85, 14)), null, "Paris n'est pas dans le paquet");
 });
+
+// François SIROUX

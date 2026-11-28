@@ -88,3 +88,5 @@ NODE
     ;;
   *) exit 2 ;;
 esac
+
+# François SIROUX

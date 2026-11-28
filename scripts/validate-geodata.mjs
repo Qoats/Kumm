@@ -18,3 +18,5 @@ assert.ok(segments(ways), "Voies ferrées invalides");
 assert.ok(Number.isFinite(cuts.rayon_m) && cuts.rayon_m > 0 &&
   Object.values(cuts.lines).every(p => Array.isArray(p) && p.every(point)), "Coupures des tracés invalides");
 console.log(`${Object.keys(lines).length} lignes et ${ways.length} segments ferroviaires vérifiés.`);
+
+// François SIROUX

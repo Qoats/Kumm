@@ -71,3 +71,5 @@ export function placeOnTramQuays(stops: Stop[], modes: Record<string, string>): 
   }
   return changed;
 }
+
+// François SIROUX

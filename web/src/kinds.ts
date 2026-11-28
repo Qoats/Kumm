@@ -15,3 +15,5 @@ export const KINDS: Record<Layer, { label: string; color: string; shape: Shape; 
   pr:       { label: "P+R",       color: "#1B6EC2", shape: "hexagon", glyph: "P+R" },
   ter:      { label: "Gare TER",  color: "#7B1FA2", shape: "octagon", glyph: "train" }
 };
+
+// François SIROUX

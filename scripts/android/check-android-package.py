@@ -23,3 +23,5 @@ with ZipFile(sys.argv[1]) as package:
 if failures:
     sys.exit("Contenu sensible possible dans : " + ", ".join(failures))
 print("Contrôle du paquet réussi.")
+
+# François SIROUX

@@ -65,3 +65,5 @@ public class KummWidgets extends Plugin {
         notifyListeners("open", r, true);
     }
 }
+
+// François SIROUX

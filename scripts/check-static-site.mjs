@@ -72,3 +72,5 @@ try {
   console.log("hôtes contactés :", [...hosts].join(", "));
   console.log(JSON.stringify({ result: "passed", checks }));
 } finally { await browser.close(); }
+
+// François SIROUX

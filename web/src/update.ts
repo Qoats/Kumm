@@ -99,3 +99,5 @@ export function updateView(p: { rel: Release | null; phase: "ready" | "down" | "
     </div>
     <div class="onb-actions">${actions}</div></div>`;
 }
+
+// François SIROUX

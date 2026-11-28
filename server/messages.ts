@@ -36,7 +36,7 @@ export function htmlToText(html: string): string {
       return ENTITIES[e.toLowerCase()] ?? m;
     })
     .replace(/[<>]/g, "")
-    .replace(/[ \t ]+/g, " ")
+    .replace(/[ \t\u00A0]+/g, " ")
     .split("\n").map(l => l.trim()).join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -76,3 +76,5 @@ export function parseGeneralMessages(body: string, now = Date.now()): TrafficMes
   }
   return out.sort((a, b) => (a.channel === b.channel ? Date.parse(b.start ?? "") - Date.parse(a.start ?? "") || 0 : a.channel === "disruption" ? -1 : 1));
 }
+
+// François SIROUX

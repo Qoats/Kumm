@@ -58,3 +58,5 @@ export function tripAt(stop: string, line: string, dest: string, to = "", after 
   const board = d.calls.findIndex(k => k.code === b), alight = e ? d.calls.findIndex((k, n) => n > board && k.code === e) : -1;
   return board >= 0 ? { ...d, board, ...(alight > board ? { alight } : {}) } : null;
 }
+
+// François SIROUX

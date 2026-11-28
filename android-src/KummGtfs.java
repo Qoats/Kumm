@@ -333,3 +333,5 @@ public class KummGtfs extends Plugin {
             .putString(source + ".etag", h.getHeaderField("ETag")).putString(source + ".modified", h.getHeaderField("Last-Modified"));
     }
 }
+
+// François SIROUX

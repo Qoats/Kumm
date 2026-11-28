@@ -92,3 +92,5 @@ write(app + "/proguard-rules.pro", text => {
   text = text.replace(/^# Règles R8 de Kumm \(ajoutées à android\/app\/proguard-rules\.pro[^\r\n]*\r?\n[\s\S]*?^-renamesourcefileattribute SourceFile[ \t]*\r?\n?/m, "");
   return text.includes(proguard.trim()) ? text : text.trimEnd() + "\n\n" + proguard;
 });
+
+// François SIROUX

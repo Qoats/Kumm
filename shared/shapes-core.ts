@@ -94,3 +94,5 @@ export function createShapes(data: ShapesData, cutsData: ShapeCuts = {}): { path
   }
   return { pathBetween, lines: shapes.size, removedKm };
 }
+
+// François SIROUX

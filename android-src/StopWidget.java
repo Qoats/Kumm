@@ -4,3 +4,5 @@ package fr.kumm.app;
 public class StopWidget extends KummWidget {
     @Override protected String type() { return "stop"; }
 }
+
+// François SIROUX

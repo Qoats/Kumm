@@ -215,3 +215,5 @@ function railBetween(a: Pt, b: Pt): Pt[] | null {
 
 return { railBetween, points: nodes.length };
 }
+
+// François SIROUX

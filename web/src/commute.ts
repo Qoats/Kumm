@@ -33,3 +33,5 @@ export function commuteTo(which: PlaceKey): Commute | null {
   }
   return c && c.to === to ? c : null;
 }
+
+// François SIROUX

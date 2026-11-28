@@ -80,3 +80,5 @@ export function fmtDur(sec: number): string {
 
 /** Durée de marche estimée à vol d'oiseau (×1,25 pour les détours, 80 m/min) */
 export const walkMin = (m: number): number => Math.max(1, Math.round((m * 1.25) / 80));
+
+// François SIROUX

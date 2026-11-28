@@ -31,3 +31,5 @@ export const earlyStatus = (): Record<string, unknown> => ({
   dernieres_24h: seen.length,
   exemples: seen.slice(-12).map(e => `${hm.format(e.at)} ${e.line} ${e.stop} : ${e.s} s plus tôt`)
 });
+
+// François SIROUX

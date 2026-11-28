@@ -54,3 +54,5 @@ for (const [la, lo, z] of places) {
 console.log(`${samples} positions mesurées | hors de la voie (> 3 px) : ${offTrack} (pire ${worstTrack.toFixed(1)} px) | sur une station (< 26 px) : ${overlap} (plus proche ${Math.round(worstGap)} px) | erreurs JS : ${errs.length ? errs : "aucune"}`);
 await b.close();
 process.exit(offTrack || overlap || errs.length ? 1 : 0);
+
+// François SIROUX

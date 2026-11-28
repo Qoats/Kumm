@@ -99,3 +99,5 @@ self.onmessage = async (e: MessageEvent) => {
     self.postMessage({ id, result });
   } catch (error) { self.postMessage({ id, error: error instanceof Error ? error.message : String(error) }); }
 };
+
+// François SIROUX

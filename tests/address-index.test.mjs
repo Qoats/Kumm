@@ -21,3 +21,5 @@ test("address search expands abbreviations and keeps numbers in street names", (
   assert.equal(search("32 av foret noire")[0].label, "32 Avenue de la Forêt-Noire, 67000 Strasbourg");
   assert.equal(search("rue du 22 novembre")[0].label, "Rue du Vingt-Deux Novembre, 67000 Strasbourg");
 });
+
+// François SIROUX

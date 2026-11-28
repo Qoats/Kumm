@@ -326,3 +326,4 @@ export function terStatus(now = Date.now()): Record<string, unknown> {
   };
 }
 
+// François SIROUX

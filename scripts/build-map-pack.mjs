@@ -121,3 +121,5 @@ Ces fichiers sont construits par scripts/build-map-pack.mjs ; le paquet de tuile
   const size = dir => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
   console.log(`total : ${(size(OUT) / 1e6).toFixed(1)} Mo, polices : ${[...fonts].join(", ")}`);
 }
+
+// François SIROUX

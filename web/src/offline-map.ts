@@ -81,3 +81,5 @@ export async function offlineStyle(dark: boolean, mobile = false): Promise<MapLi
   }
   return style;
 }
+
+// François SIROUX

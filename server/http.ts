@@ -75,3 +75,5 @@ export async function send(
     try { if (!res.headersSent) res.writeHead(500); res.end(); } catch { /* client parti */ }
   }
 }
+
+// François SIROUX

@@ -97,3 +97,5 @@ export const ACCENT_TOKENS: Record<Accent, { light: [string, string, string, str
 };
 
 export const accentColor = (): string => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#1C8A5A";
+
+// François SIROUX

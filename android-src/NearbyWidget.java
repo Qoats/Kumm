@@ -4,3 +4,5 @@ package fr.kumm.app;
 public class NearbyWidget extends KummWidget {
     @Override protected String type() { return "nearby"; }
 }
+
+// François SIROUX

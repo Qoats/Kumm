@@ -91,3 +91,5 @@ export function stats(line: string | null, daysBack = 30, now = Date.now()): unk
 }
 
 export const punctualityStatus = (): Record<string, unknown> => ({ jours: Object.keys(days).length });
+
+// François SIROUX

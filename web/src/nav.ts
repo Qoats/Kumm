@@ -322,3 +322,5 @@ export function startNav(o: NavOptions): void {
     layer.remove();
   };
 }
+
+// François SIROUX

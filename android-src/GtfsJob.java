@@ -15,3 +15,5 @@ public class GtfsJob extends JobService {
     }
     @Override public boolean onStopJob(JobParameters parameters) { if (task != null) task.interrupt(); return true; }
 }
+
+// François SIROUX

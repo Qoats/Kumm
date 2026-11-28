@@ -33,3 +33,5 @@ export async function loadServerMode(): Promise<void> {
     CONFIG.CTS_TRAFFIC = CONFIG.CTS_REALTIME && mode.traffic === true;
   } catch { /* le flux GTFS reste demandé explicitement */ }
 }
+
+// François SIROUX

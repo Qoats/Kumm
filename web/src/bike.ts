@@ -33,3 +33,5 @@ export async function fetchBike(from: LL, to: LL): Promise<BikeRoute[]> {
   if (j.code !== "Ok" || !j.routes?.length) throw new Error("Aucun itinéraire vélo");
   return j.routes.map(rt => ({ distance: rt.distance, duration: rt.duration, coords: rt.geometry.coordinates, steps: toSteps(rt) }));
 }
+
+// François SIROUX

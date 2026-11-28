@@ -61,3 +61,5 @@ public class KummTrip extends Plugin {
         catch (Exception e) { call.resolve(new JSObject().put("active", false)); }
     }
 }
+
+// François SIROUX

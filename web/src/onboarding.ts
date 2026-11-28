@@ -130,3 +130,5 @@ export function onboardingView(steps: StepId[], i: number, refused = false): str
     <div class="onb-body">${body}</div>
     <div class="onb-actions">${actions}</div></div>`;
 }
+
+// François SIROUX

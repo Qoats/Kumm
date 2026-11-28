@@ -135,3 +135,5 @@ try {
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({result:'passed',stops:await page.evaluate(()=>window.__kumm.STOPS.length),checks:['official-archives','onboarding-labels','offline-reload','favourites','search','lines','local-journeys','30s-local-refresh','background-pause','settings','realtime-labels','map-source-and-attribution','no-kumm-server-requests'],updates: updates ? 'defer, ignore, automatic check, consent before APK' : 'not requested',nativeBridge:'test adapter; Android runtime not emulated'}));
 } finally {await browser.close();}
+
+// François SIROUX

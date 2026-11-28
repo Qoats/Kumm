@@ -13,3 +13,5 @@ self.onmessage = async (event: MessageEvent<{ id: number; query: string }>) => {
   try { self.postMessage({ id, matches: (await index)(query) }); }
   catch { self.postMessage({ id, matches: [] }); }
 };
+
+// François SIROUX

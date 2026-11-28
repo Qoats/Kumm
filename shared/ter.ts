@@ -109,3 +109,5 @@ export interface TrainDeparture {
   /** train supprimé, ou gare non desservie ce jour-là */
   cancelled?: boolean;
 }
+
+// François SIROUX

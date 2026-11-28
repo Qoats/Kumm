@@ -46,3 +46,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   });
   fs.writeFileSync(output, JSON.stringify(release) + "\n");
 }
+
+// François SIROUX

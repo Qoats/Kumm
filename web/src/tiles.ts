@@ -125,3 +125,5 @@ class OfflineBase extends L.Layer {
 export function makeBaseLayer(dark = wantsDarkMap(), stopsReady?: (map: VectorMap) => void): L.Layer {
   return AUTONOMOUS ? new OfflineBase(dark, stopsReady) : onlineBase(dark);
 }
+
+// François SIROUX

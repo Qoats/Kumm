@@ -387,3 +387,5 @@ export function routeOnGraph(g: WalkGraph, mode: WalkMode, from: { lat: number; 
   }
   return { code: "Ok", routes };
 }
+
+// François SIROUX

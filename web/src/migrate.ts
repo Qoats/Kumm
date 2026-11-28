@@ -11,3 +11,5 @@ export function migrateFavourites(ids: string[], old: Stop[], current: Stop[]): 
     return current.find(s => name(s.name) === name(prior.name) && Math.hypot(s.lat - prior.lat, s.lon - prior.lon) < .002)?.id ?? id;
   }))];
 }
+
+// François SIROUX

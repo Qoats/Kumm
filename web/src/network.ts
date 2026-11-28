@@ -46,3 +46,5 @@ const HUB_SET = new Set(HUBS.map(key));
 export const isHubName = (name: string): boolean => HUB_SET.has(key(name));
 /** Clé de regroupement des quais : « Gare Centrale » et « Gare centrale » sont le même arrêt */
 export const stopKey = key;
+
+// François SIROUX

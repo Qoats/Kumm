@@ -4,3 +4,5 @@ package fr.kumm.app;
 public class BikeWidget extends KummWidget {
     @Override protected String type() { return "poi"; }
 }
+
+// François SIROUX

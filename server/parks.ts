@@ -30,3 +30,5 @@ export function parkForecast(id: string, at = Date.now()): { points: { t: number
 }
 
 export const parksStatus = (): Record<string, unknown> => fc.status();
+
+// François SIROUX

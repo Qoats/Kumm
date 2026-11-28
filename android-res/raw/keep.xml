@@ -4,3 +4,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:keep="@drawable/w_*,@layout/w_*,@xml/w_*,@color/w_*,@id/*,@drawable/ic_stat_kumm,@drawable/splash,@mipmap/*"
     tools:shrinkMode="safe" />
+
+<!-- François SIROUX -->

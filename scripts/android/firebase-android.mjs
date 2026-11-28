@@ -11,3 +11,5 @@ if (!config?.project_info || !client || /"private_key(?:_id)?"\s*:|-----BEGIN [A
   throw new Error("Configuration Firebase cliente Android invalide");
 }
 fs.writeFileSync("android/app/google-services.json", JSON.stringify(config));
+
+// François SIROUX

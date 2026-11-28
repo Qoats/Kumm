@@ -7,3 +7,5 @@ export function recordRequest(status: number, ms: number): void {
   if (status >= 500) stats.errors5xx++;
   if (ms > 3000) stats.slow++;
 }
+
+// François SIROUX

@@ -1430,3 +1430,5 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 :root[data-ui="elsass"] .seg button,:root[data-ui="elsass"] .seg.pills button{flex:1 1 0;justify-content:center}
 :root[data-ui="elsass"] .lyr{opacity:.6}
 :root[data-ui="elsass"] .lyr.on{opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+
+/* François SIROUX */

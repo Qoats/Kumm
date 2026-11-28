@@ -15,3 +15,5 @@ export const CTS_CONTACT = "https://www.cts-strasbourg.eu/fr/contact/nous-contac
 export const KUMM_CONTACT = "support@axim.ch";
 
 export const isIOS = (): boolean => /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+// François SIROUX

@@ -147,3 +147,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   fs.writeFileSync(OUT, gz);
   console.log(`graphe : ${graph.vx.length / 2} sommets, ${graph.e.length / 6} arêtes, ${graph.g.length / 2} points, ${(gz.length / 1e6).toFixed(2)} Mo (gzip)`);
 }
+
+// François SIROUX

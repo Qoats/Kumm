@@ -1197,3 +1197,5 @@ export function overlaySettings(): string {
     ${NATIVE || STATIC_SITE ? "" : `<a class="ghost" href="/deconnexion" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Se déconnecter</a>`}
   </div></main></div>`;
 }
+
+// François SIROUX

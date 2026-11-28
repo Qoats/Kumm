@@ -4,3 +4,5 @@ package fr.kumm.app;
 public class TripSmallWidget extends KummWidget {
     @Override protected String type() { return "tripmini"; }
 }
+
+// François SIROUX

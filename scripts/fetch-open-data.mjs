@@ -93,3 +93,5 @@ for (const [key, src] of Object.entries(onlyCts ? { cts: SOURCES.cts } : SOURCES
 manifest.generated = new Date().toISOString();
 fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 1) + "\n");
 console.log("manifeste écrit dans", path.join(out, "manifest.json"));
+
+// François SIROUX

@@ -40,3 +40,5 @@ test "$(cat apk/.rev)" = "$good"
 test "$(sha256sum apk/kumm.apk | cut -d' ' -f1)" = "$sha"
 test -z "$(find apk -maxdepth 1 -name '.incoming.*' -print)"
 echo "La mise à jour VPS conserve l’APK valide après un téléchargement corrompu."
+
+# François SIROUX

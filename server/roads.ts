@@ -87,3 +87,5 @@ async function next(): Promise<void> {
 
 /** Pour /health */
 export const roadStatus = (): Record<string, unknown> => ({ connus: known.size, en_attente: queue.length, ...counts });
+
+// François SIROUX

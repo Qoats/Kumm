@@ -72,3 +72,5 @@ else
   "$build_tools/apksigner" verify kumm.apk
   python3 scripts/android/check-android-package.py kumm.apk
 fi
+
+# François SIROUX

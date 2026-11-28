@@ -36,3 +36,5 @@ export async function serveStatic(res: ServerResponse, pathname: string): Promis
     return send(res, 404, "text/plain", "Introuvable (avez-vous lancé « npm run build » ?)");
   }
 }
+
+// François SIROUX

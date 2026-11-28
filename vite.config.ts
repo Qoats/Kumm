@@ -6,3 +6,5 @@ export default defineConfig({
   build: { outDir: "../dist/web", emptyOutDir: true, sourcemap: false, minify: "esbuild" },
   server: { proxy: { "/api": "http://localhost:3000", "/geo": "http://localhost:3000", "/diag": "http://localhost:3000", "/poi": "http://localhost:3000", "/tiles": "http://localhost:3000" } }
 });
+
+// François SIROUX

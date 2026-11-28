@@ -84,3 +84,5 @@ export function startArrivals(): void {
 }
 
 export const arrivalsStatus = (): Record<string, unknown> => ({ en_cours: watches.size, ...counts });
+
+// François SIROUX

@@ -58,3 +58,5 @@ test("le canal de mise à jour refuse aussi un APK corrompu de même taille", as
   assert.equal((await fetch(base + "latest.json")).status, 404);
   assert.equal((await fetch(base + "kumm.apk")).status, 404);
 });
+
+// François SIROUX

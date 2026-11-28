@@ -32,3 +32,5 @@ export async function localPois(): Promise<Poi[]> {
     ...stations.map(p => ({ id: "velhop-" + p.station_id, name: p.name, kind: "velhop" as const, lat: p.lat, lon: p.lon, x: 0, y: 0, info: "Disponibilités : Bientôt disponible" }))
   ];
 }
+
+// François SIROUX

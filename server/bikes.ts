@@ -44,3 +44,5 @@ export function bikeForecast(poiId: string, at = Date.now()): BikeForecast | nul
 }
 
 export const bikesStatus = (): Record<string, unknown> => fc.status();
+
+// François SIROUX

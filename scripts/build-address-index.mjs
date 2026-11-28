@@ -32,3 +32,5 @@ const bytes = gzipSync(strToU8(JSON.stringify(index)), { level: 9 });
 // Android retire l’extension .gz et décompresse ces fichiers lors de l’empaquetage.
 await fs.writeFile(path.join(out, "addresses.bin"), bytes);
 console.log(`${count} adresses et repères de rue, ${new Set(index.map(([, city]) => city)).size} communes, ${Math.round(bytes.length / 1000)} ko`);
+
+// François SIROUX

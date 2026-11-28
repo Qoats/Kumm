@@ -105,3 +105,5 @@ for path, (w, h) in sizes.items():
     img.paste(logo, ((w - s) // 2, (h - s) // 2), logo)
     save(img, f"{OUT}/{path}")
 print("icônes Android écrites dans", OUT)
+
+# François SIROUX

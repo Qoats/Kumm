@@ -46,3 +46,5 @@ public abstract class KummWidget extends AppWidgetProvider {
         e.apply();
     }
 }
+
+// François SIROUX

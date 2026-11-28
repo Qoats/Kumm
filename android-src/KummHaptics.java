@@ -18,3 +18,5 @@ public class KummHaptics extends Plugin {
         });
     }
 }
+
+// François SIROUX

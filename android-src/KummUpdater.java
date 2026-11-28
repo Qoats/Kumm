@@ -174,3 +174,5 @@ public class KummUpdater extends Plugin {
         ctx.startActivity(i);
     }
 }
+
+// François SIROUX

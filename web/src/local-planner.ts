@@ -65,3 +65,5 @@ export function planLocal(courses: Course[], positions: Map<string, Point>, from
     return { startTime: legs[0].startTime, endTime: legs.at(-1)!.endTime, duration: (r.time - initial) / 1000, transfers: legs.filter(l => l.mode !== "WALK").length - 1, legs };
   }) };
 }
+
+// François SIROUX

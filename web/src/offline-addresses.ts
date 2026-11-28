@@ -25,3 +25,5 @@ export function offlineAddresses(query: string): Promise<Place[]> {
     worker?.postMessage({ id, query });
   });
 }
+
+// François SIROUX

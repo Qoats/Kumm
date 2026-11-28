@@ -145,3 +145,5 @@ if IMAGES:
             x, y = to_pt(*p)[:2] * S - box[:2]; d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(0, 0, 0))
         im.thumbnail((1000, 1000)); im.save(os.path.join(IMAGES, f"{line}.png"))
     print("Images de contrôle :", IMAGES)
+
+# François SIROUX

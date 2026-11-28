@@ -124,3 +124,5 @@ export function ensurePlanned(): void {
       .finally(() => { if (TRIP?.bike === bike) render(); });
   }
 }
+
+// François SIROUX

@@ -142,3 +142,5 @@ export function toast(t: string): void {
   render();
   setTimeout(() => { S.toast = ""; render(); }, 1800);
 }
+
+// François SIROUX

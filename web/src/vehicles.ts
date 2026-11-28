@@ -282,3 +282,5 @@ export function followInfo(v: Vehicle, t = serverNow()): { state: string; speed:
 }
 
 export const vehicleKind = (v: Vehicle): "tram" | "bus" | "ter" => (v.m === "ter" ? "ter" : v.m === "tram" ? "tram" : v.m === "bus" ? "bus" : isTram(v.line) ? "tram" : "bus");
+
+// François SIROUX

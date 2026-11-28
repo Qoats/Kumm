@@ -129,3 +129,5 @@ export async function createNavView(el: HTMLElement, coords: [number, number][],
   }
   return { view: create2D(el, coords, dest, look), mode: "2d" };
 }
+
+// François SIROUX

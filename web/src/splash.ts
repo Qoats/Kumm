@@ -12,3 +12,5 @@ export async function hideSplash(): Promise<void> {
   }
   el.remove();
 }
+
+// François SIROUX

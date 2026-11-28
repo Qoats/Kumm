@@ -18,3 +18,5 @@ git add data/shapes.json data/rail.json
 git -c user.name='Kumm CI' -c user.email='kumm-ci@users.noreply.gitlab.com' \
   commit -m 'Tracés des lignes mis à jour depuis OpenStreetMap'
 git push origin "HEAD:refs/heads/$CI_DEFAULT_BRANCH"
+
+# François SIROUX

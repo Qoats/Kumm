@@ -8,3 +8,5 @@ if (window.androidBridge) {
   document.documentElement.classList.add("native-launch");
   setTimeout(() => document.documentElement.classList.remove("native-launch"), 3200);
 }
+
+// François SIROUX

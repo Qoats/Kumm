@@ -27,3 +27,5 @@ export const HOUSES = `<svg class="stamp" viewBox="0 0 120 80" aria-hidden="true
   <path d="M8 78 V34 L30 10 L52 34 V78"/><path d="M8 34 H52 M8 52 H52 M19 34 L30 52 L41 34 M19 52 L30 68 L41 52 M30 10 V34"/>
   <path d="M52 78 V44 L72 22 L92 44 V78"/><path d="M52 58 H92 M62 44 L72 58 L82 44"/><rect x="58" y="62" width="9" height="9"/><rect x="77" y="62" width="9" height="9"/>
 </g></svg>`;
+
+// François SIROUX

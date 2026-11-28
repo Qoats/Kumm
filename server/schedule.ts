@@ -284,3 +284,5 @@ export function aimedTimes(tripId: string, stopCodes: string[], near: number): {
 }
 
 export const scheduleStatus = () => ({ courses: feed?.trips.size ?? 0, date_source: fileDate ? new Date(fileDate).toISOString() : null, erreur: lastError || null });
+
+// François SIROUX

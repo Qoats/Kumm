@@ -152,3 +152,5 @@ export function rideBanner(): string {
 }
 
 const escText = (t: string): string => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+
+// François SIROUX

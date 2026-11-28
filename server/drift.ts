@@ -56,3 +56,5 @@ export const driftStatus = (): Record<string, unknown> => {
   const all = Object.entries(stats), on = all.filter(([, m]) => m[0] >= MIN_N && Math.abs(m[1]) >= MIN_MEAN && Math.abs(m[1]) >= 0.6 * m[2]);
   return { suivis: all.length, corriges: on.map(([k, m]) => `${k} : ${m[1] > 0 ? "+" : ""}${Math.round(m[1])} s`) };
 };
+
+// François SIROUX

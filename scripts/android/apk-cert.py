@@ -73,3 +73,5 @@ if __name__ == "__main__":
         sys.exit("Aucun certificat de signature lu dans " + apk)
     for n, d in enumerate(digests, 1):
         print(f"Signer #{n} certificate SHA-256 digest: {d}")
+
+# François SIROUX

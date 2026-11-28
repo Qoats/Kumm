@@ -12,3 +12,5 @@ if (Capacitor.getPlatform() === "android" && Capacitor.isPluginAvailable("KummHa
     }
   });
 }
+
+// François SIROUX

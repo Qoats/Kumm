@@ -53,3 +53,5 @@ function readVersion(): string {
   return "?";
 }
 export const VERSION = process.env.APP_VERSION ?? readVersion();
+
+// François SIROUX

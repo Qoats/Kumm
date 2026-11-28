@@ -75,3 +75,5 @@ export async function geocode(q: string): Promise<Place[]> {
   const local = all.filter(a => a.local);
   return (local.length ? local : all).slice(0, 5).map(({ label, lat, lon }) => ({ label, lat, lon }));
 }
+
+// François SIROUX

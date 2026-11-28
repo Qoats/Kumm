@@ -26,3 +26,5 @@ export const marker = (kind: Layer, x: number, y: number, attrs: string): string
 /** Petite icône (pour les boutons de filtre et les fiches) */
 export const markerIcon = (kind: Layer, size = 24): string =>
   `<svg viewBox="-14 -14 28 28" width="${size}" height="${size}" aria-hidden="true">${body(kind)}</svg>`;
+
+// François SIROUX

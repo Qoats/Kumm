@@ -346,3 +346,5 @@ export function quayModesJson(): Record<string, string> {
 export function realtimeStatus(now = Date.now()): Record<string, unknown> {
   return { actif: ET_POLL_S > 0, age_s: loadedAt ? Math.round((now - loadedAt) / 1000) : null, ...counts, codes_connus: aliases.size, derniere_erreur: lastError || null };
 }
+
+// François SIROUX

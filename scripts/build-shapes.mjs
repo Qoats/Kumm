@@ -118,3 +118,5 @@ if (previous && JSON.stringify(sorted(previous.lines ?? {})) === JSON.stringify(
   fs.writeFileSync(OUT, JSON.stringify({ source: "© contributeurs OpenStreetMap (ODbL)", generated: new Date().toISOString().slice(0, 10), lines: sorted(lines) }));
   console.log(`${summary} → ${path.relative(process.cwd(), OUT)} mis à jour (${Math.round(fs.statSync(OUT).size / 1024)} Ko)`);
 }
+
+// François SIROUX

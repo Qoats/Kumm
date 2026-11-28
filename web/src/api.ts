@@ -337,3 +337,5 @@ export async function sendReport(stop: string, kind: string, vote?: "yes" | "no"
   if (!r.ok) throw new Error(j.message ?? "Envoi impossible");
   return j.message ?? "Merci";
 }
+
+// François SIROUX

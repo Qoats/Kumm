@@ -86,3 +86,5 @@ export class Forecaster {
     return { lieux: Object.keys(this.hist).length, dernier_releve: this.lastRun ? new Date(this.lastRun).toISOString() : null, erreur: this.lastError || null };
   }
 }
+
+// François SIROUX

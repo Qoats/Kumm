@@ -63,3 +63,5 @@ export function stallOf(id: string): { k: number; quay: boolean; f: number; sinc
 
 /** Pour /health */
 export const stallStatus = (): Record<string, unknown> => ({ suivis: tracks.size, ...counts });
+
+// François SIROUX

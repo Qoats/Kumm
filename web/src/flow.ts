@@ -135,3 +135,5 @@ function rideStatus(p: Extract<Phase, { kind: "ride" }>): TransitStatus {
     say: remaining === 1 ? `Descendre au prochain arrêt, ${to}` : undefined
   };
 }
+
+// François SIROUX

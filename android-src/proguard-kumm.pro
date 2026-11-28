@@ -18,3 +18,5 @@
 # Traces d'erreur lisibles par numéro de ligne, sans révéler les noms d'origine
 -keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 -renamesourcefileattribute SourceFile
+
+# François SIROUX

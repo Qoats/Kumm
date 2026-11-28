@@ -89,3 +89,5 @@ export function sharedPosition(trip: string, now = Date.now()): RideReport | nul
 
 /** Pour /health */
 export const rideStatus = (): Record<string, unknown> => ({ trajets_partages: reports.size, ...counts });
+
+// François SIROUX

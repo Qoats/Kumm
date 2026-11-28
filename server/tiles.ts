@@ -54,3 +54,5 @@ export async function serveTile(res: ServerResponse, path: string): Promise<void
 }
 
 export const TILE_ORIGIN = BASE;
+
+// François SIROUX

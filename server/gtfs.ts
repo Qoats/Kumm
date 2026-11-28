@@ -63,8 +63,9 @@ export async function eachRow(buf: Buffer, entries: ReturnType<typeof zipEntries
   let col: Record<string, number> | null = null;
   for await (const line of readline.createInterface({ input, crlfDelay: Infinity })) {
     if (!line) continue;
-    if (!col) { col = Object.fromEntries(csv(line.replace(/^﻿/, "")).map((h, i) => [h.trim(), i])); continue; }
+    if (!col) { col = Object.fromEntries(csv(line.replace(/^\uFEFF/, "")).map((h, i) => [h.trim(), i])); continue; }
     fn(csv(line), col);
   }
 }
 
+// François SIROUX

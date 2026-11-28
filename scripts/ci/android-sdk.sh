@@ -16,3 +16,5 @@ sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 # sdkmanager peut fermer le tube avant yes après la dernière licence.
 ( set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null )
 "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+
+# François SIROUX

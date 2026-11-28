@@ -80,3 +80,5 @@ export const updateStatus = (): Record<string, unknown> => {
   const r = latestRelease();
   return r ? { version: r.version, code: r.code } : { version: null };
 };
+
+// François SIROUX

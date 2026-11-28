@@ -70,3 +70,5 @@ export function stopImages(): Promise<Map<string, ImageData>> {
     return [`kumm-stop-${kind}`, context.getImageData(0, 0, 60, 60)] as const;
   })).then(entries => new Map(entries));
 }
+
+// François SIROUX

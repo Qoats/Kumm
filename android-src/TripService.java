@@ -394,3 +394,5 @@ public class TripService extends Service implements LocationListener {
         super.onDestroy();
     }
 }
+
+// François SIROUX

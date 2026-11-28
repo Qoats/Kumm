@@ -7,3 +7,5 @@
         <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="normal" android:textColor="@color/w_mute" android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>
 </LinearLayout>
+
+<!-- François SIROUX -->

@@ -70,3 +70,5 @@ export function restoreScroll(root: HTMLElement, screen: string): void {
 
 /** Une fiche fermée repart du haut à sa prochaine ouverture */
 export function forgetScroll(screen: string): void { memory.delete(screen); }
+
+// François SIROUX

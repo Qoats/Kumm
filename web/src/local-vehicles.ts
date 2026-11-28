@@ -165,3 +165,5 @@ export function vehiclesAt(now: number, courses: LocalCourse[], stopPos: Map<str
   }
   return out;
 }
+
+// François SIROUX

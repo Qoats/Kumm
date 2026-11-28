@@ -146,3 +146,5 @@ test("Une clé embarquée et des en-têtes forgés ne remplacent jamais une sess
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("cache-control"), "private, no-store");
 });
+
+// François SIROUX

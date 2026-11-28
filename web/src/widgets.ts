@@ -109,3 +109,5 @@ export const stopConfig = (id: string): Record<string, unknown> | null => {
   const s = STOPS.find(x => x.id === id);
   return s ? { stopId: s.id, name: s.name, refs: (s.refs ?? []).slice(0, 40), ...(s.sncf ? { sncf: s.sncf } : {}) } : null;
 };
+
+// François SIROUX

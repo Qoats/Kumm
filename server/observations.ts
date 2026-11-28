@@ -155,3 +155,5 @@ export const observationStatus = (): Record<string, unknown> => ({
   ...counts, troncons_vitesse: [...speeds.keys()].filter(k => !k.includes("|")).length,
   arrets_temps_a_quai: [...dwells.keys()].filter(k => !k.includes("|")).length
 });
+
+// François SIROUX

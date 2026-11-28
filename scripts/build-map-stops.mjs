@@ -13,3 +13,5 @@ placeOnTramQuays(stops, schedule.scheduledQuayModes());
 const data = stopFeatures(stops);
 await fs.writeFile(path.join(dir, "map-stops.geojson"), JSON.stringify(data));
 console.log(`${data.features.length} arrêts intégrés à la carte`);
+
+// François SIROUX

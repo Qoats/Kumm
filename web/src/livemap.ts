@@ -448,3 +448,5 @@ export const zoomBy = (d: 1 | -1): void => { if (map) (d > 0 ? map.zoomIn() : ma
 export function recenter(): void {
   map?.setView([USER.lat, USER.lon], Math.max(map.getZoom(), 16));
 }
+
+// François SIROUX

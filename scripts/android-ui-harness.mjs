@@ -54,3 +54,5 @@ export async function openApp({ cts, ter, base = "http://127.0.0.1:5173", viewpo
   if (!failSync) await page.waitForFunction(() => window.__kumm?.STOPS.length > 1500, null, { timeout: 90000 });
   return { browser, context, page, forbidden, errors, consoleErrors };
 }
+
+// François SIROUX

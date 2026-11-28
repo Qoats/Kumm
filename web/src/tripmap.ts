@@ -116,3 +116,5 @@ export function mountTripMap(slot: HTMLElement): void {
 export const refreshTripMap = (): void => { if (host?.isConnected) draw(); };
 /** Après un changement d'écran, le prochain affichage recadre la carte */
 export const resetTripMap = (): void => { lastSig = ""; };
+
+// François SIROUX

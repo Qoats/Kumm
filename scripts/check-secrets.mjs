@@ -29,3 +29,5 @@ if (failures.size) {
 } else {
   console.log("Contrôle des fichiers Git réussi.");
 }
+
+// François SIROUX

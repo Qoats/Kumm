@@ -47,3 +47,5 @@ export function rainText(w: Weather | null): string | null {
   if (w.rainAt) return `Pluie vers ${new Date(w.rainAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
   return null;
 }
+
+// François SIROUX

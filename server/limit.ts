@@ -21,3 +21,5 @@ export function withinLimit(req: IncomingMessage, bucket: "api" | "tiles" | "apk
   if (!h || h.reset < now) { h = { n: 0, reset: now + 60_000 }; hits.set(key, h); }
   return ++h.n <= limit;
 }
+
+// François SIROUX

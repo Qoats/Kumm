@@ -128,3 +128,5 @@ export const hm = (ms: number): string => new Date(ms).toLocaleTimeString("fr-FR
 export const minutes = (sec: number): number => Math.max(1, Math.round(sec / 60));
 export const legColor = (l: JLeg, nameColor?: string): string =>
   l.kind === "walk" ? "#B9BEC4" : (l.color ?? nameColor ?? KINDS[l.kind].color);
+
+// François SIROUX

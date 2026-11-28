@@ -87,3 +87,5 @@ export function reportsFor(stop: string, device: string, now = Date.now()): { ki
 }
 
 export const reportsStatus = (): Record<string, unknown> => ({ arrets: Object.keys(reports).length, ...stats });
+
+// François SIROUX

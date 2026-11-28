@@ -37,3 +37,5 @@ export interface AnnotatedStopPoint {
 export interface SiriStopPoints {
   StopPointsDelivery: { AnnotatedStopPointRef?: AnnotatedStopPoint[] };
 }
+
+// François SIROUX

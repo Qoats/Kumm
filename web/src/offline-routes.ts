@@ -35,3 +35,5 @@ export async function offlineRoute(mode: WalkMode, from: LL, to: LL): Promise<Os
     return j.code === "Ok" ? j : null;
   } catch { return null; }
 }
+
+// François SIROUX

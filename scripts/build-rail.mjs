@@ -115,3 +115,5 @@ else {
   fs.writeFileSync(OUT, json);
   console.log(`${out.length} voies, ${points} points → ${path.relative(process.cwd(), OUT)} (${Math.round(fs.statSync(OUT).size / 1024)} Ko)`);
 }
+
+// François SIROUX

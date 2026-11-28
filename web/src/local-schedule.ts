@@ -297,3 +297,5 @@ function validUntil(): string {
 
 return { load: async (bytes: Uint8Array, background = false) => { feed = await parse(bytes, background); validity = undefined; courseCache = null; }, validUntil, scheduledStops, scheduledLines, scheduledDepartures, scheduledLineRoute, scheduledQuayLines, scheduledQuayModes, scheduledVisits, scheduledCourses, scheduledNearby };
 }
+
+// François SIROUX

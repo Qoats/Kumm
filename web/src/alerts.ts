@@ -170,3 +170,5 @@ export async function removeArrival(a: ArrivalAlert): Promise<void> {
   saveArrivals(arrivals().filter(x => arrivalKey(x) !== k));
   window.clearTimeout(webTimers.get(k)); webTimers.delete(k);
 }
+
+// François SIROUX

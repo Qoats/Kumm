@@ -101,3 +101,5 @@ export function messagesForStop(name: string): TrafficMsg[] {
 export const isElevatorMsg = (m: TrafficMsg): boolean => /ascenseur|escalator|escalier m[ée]canique/i.test(m.title);
 /** Ligne touchée par un incident ou des travaux en cours */
 export const hasAlert = (l: string): boolean => MESSAGES.some(m => m.lines.some(r => sameLine(r, l)));
+
+// François SIROUX

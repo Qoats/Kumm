@@ -40,3 +40,5 @@ export const I = {
 } as const;
 export type IconName = keyof typeof I;
 export const ic = (n: IconName, extra = ""): string => `<svg viewBox="0 0 24 24" ${extra}>${I[n]}</svg>`;
+
+// François SIROUX
