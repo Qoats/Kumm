@@ -111,6 +111,7 @@ const learn = (map: Map<string, Set<string>>, code: string, value: string): void
   if (!set.has(value)) { set.add(value); quaysDirty = true; }
 };
 let loadedAt = 0;
+let sourceTimestamp = "";
 let validUntil = "";
 let lastError = "";
 const counts = { courses: 0, passages: 0, quais: 0, chargements: 0, echecs: 0 };
@@ -155,15 +156,17 @@ const real = (t: number): boolean => Number.isFinite(t) && t > MIN_TIME;
 const startOf = new Map<string, number>();
 
 /** Lit la réponse estimated-timetable : un passage par arrêt desservi, sauf l'arrivée au terminus (on ne peut pas y monter) */
-export function parseEstimatedTimetable(body: string): { byCode: Map<string, Visit[]>; validUntil: string; courses: number; passages: number; list: Course[] } {
-  const j = JSON.parse(body) as { ServiceDelivery?: { EstimatedTimetableDelivery?: unknown[] } };
+export function parseEstimatedTimetable(body: string): { byCode: Map<string, Visit[]>; validUntil: string; timestamp: string; courses: number; passages: number; list: Course[] } {
+  const j = JSON.parse(body) as { ServiceDelivery?: { ResponseTimestamp?: string; EstimatedTimetableDelivery?: unknown[] } };
   const map = new Map<string, Visit[]>();
   const list: Course[] = [];
   let courses = 0, passages = 0, until = "";
+  let timestamp = str(j.ServiceDelivery?.ResponseTimestamp);
   const seen = new Set<string>();
   for (const del of j.ServiceDelivery?.EstimatedTimetableDelivery ?? []) {
     if (!isObj(del)) continue;
     until ||= str(del["ValidUntil"]);
+    timestamp ||= str(del["ResponseTimestamp"]);
     for (const frame of Array.isArray(del["EstimatedJourneyVersionFrame"]) ? del["EstimatedJourneyVersionFrame"] : []) {
       if (!isObj(frame)) continue;
       for (const jr of Array.isArray(frame["EstimatedVehicleJourney"]) ? frame["EstimatedVehicleJourney"] : []) {
@@ -235,10 +238,10 @@ export function parseEstimatedTimetable(body: string): { byCode: Map<string, Vis
   }
   for (const l of map.values()) l.sort((a, b) => a.time - b.time);
   for (const id of startOf.keys()) if (!seen.has(id)) startOf.delete(id);   // course terminée
-  return { byCode: map, validUntil: until, courses, passages, list };
+  return { byCode: map, validUntil: until, timestamp, courses, passages, list };
 }
 
-async function refresh(): Promise<void> {
+export async function refreshRealtime(): Promise<void> {
   try {
     const r = await fetchCts(BASE, AUTH, "estimated-timetable", "?RequestorRef=" + encodeURIComponent(REQUESTOR));
     if (r.status !== 200) throw new Error("HTTP " + r.status);
@@ -247,7 +250,7 @@ async function refresh(): Promise<void> {
     // la course suivante (vehicles.ts, numéros de véhicules estimés)
     const now = Date.now(), ids = new Set(p.list.map(c => c.id));
     const recent = courses.filter(c => !ids.has(c.id) && c.calls[c.calls.length - 1].arr > now - 45 * 60_000);
-    byCode = p.byCode; courses = [...p.list, ...recent]; validUntil = p.validUntil; loadedAt = now; lastError = "";
+    byCode = p.byCode; courses = [...p.list, ...recent]; validUntil = p.validUntil; sourceTimestamp = p.timestamp; loadedAt = now; lastError = "";
     updateStalls(p.list, now);
     learnRoutes(p.list, now);
     recordPunctuality(p.list, now);
@@ -265,33 +268,36 @@ async function refresh(): Promise<void> {
 
 export function startRealtime(): void {
   if (ET_POLL_S <= 0) return;
-  void refresh();
-  setInterval(() => { void refresh(); }, ET_POLL_S * 1000).unref();
+  void refreshRealtime();
+  setInterval(() => { void refreshRealtime(); }, ET_POLL_S * 1000).unref();
 }
 
 const MAX_VISITS = 30;
+export const snapshotIsCurrent = (now = Date.now()): boolean => loadedAt > 0 && Date.parse(validUntil) > now;
 
 /**
  * Réponse « stop-monitoring » construite depuis la photo du réseau, au format SIRI attendu par l'application.
  * null : photo trop ancienne, code inconnu ou aucun passage connu pour cet arrêt (l'appelant interroge alors la CTS directement).
  */
-export function stopMonitoringFromSnapshot(ref: string, now = Date.now()): string | null {
+export function stopMonitoringFromSnapshot(ref: string | string[], now = Date.now()): string | null {
   if (!loadedAt || now - loadedAt > (ET_POLL_S + STALE_REALTIME_S) * 1000) return null;
-  const codes = aliases.get(ref);
-  if (!codes) return null;
-  const visits = codes.flatMap(c => byCode.get(c) ?? []).filter(v => v.time > now - 30_000).sort((a, b) => a.time - b.time).slice(0, MAX_VISITS);
+  const refs = Array.isArray(ref) ? ref : [ref];
+  if (Array.isArray(ref) && !snapshotIsCurrent(now)) return null;
+  const codes = new Set(refs.flatMap(code => aliases.get(code) ?? (byCode.has(code) ? [code] : [])));
+  const visits = [...codes].flatMap(c => byCode.get(c) ?? []).filter(v => v.time > now - 30_000).sort((a, b) => a.time - b.time).slice(0, MAX_VISITS);
   if (!visits.length) return null;
-  const ts = new Date(loadedAt).toISOString();
+  const ts = sourceTimestamp || new Date(loadedAt).toISOString();
   return JSON.stringify({
     ServiceDelivery: {
       ResponseTimestamp: ts,
       StopMonitoringDelivery: [{
         version: "2.0", ResponseTimestamp: ts, ValidUntil: validUntil || undefined,
         MonitoredStopVisit: visits.map(v => ({
-          MonitoringRef: ref,
+          MonitoringRef: Array.isArray(ref) ? v.stopCode : ref,
           MonitoredVehicleJourney: {
             LineRef: v.lineRef, PublishedLineName: v.line, DirectionRef: v.direction, DestinationName: v.dest,
-            MonitoredCall: { StopPointRef: v.stopCode, StopPointName: v.stopName, ExpectedDepartureTime: v.departure, ExpectedArrivalTime: v.arrival, ...(v.cancelled ? { DepartureStatus: "cancelled" } : {}) },
+            MonitoredCall: { StopPointRef: v.stopCode, StopPointName: v.stopName, ExpectedDepartureTime: v.departure, ExpectedArrivalTime: v.arrival,
+              ...(!v.realTime ? { AimedDepartureTime: v.departure } : {}), ...(v.cancelled ? { DepartureStatus: "cancelled" } : {}) },
             Extension: { IsRealTime: v.realTime }
           }
         }))

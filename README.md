@@ -1,7 +1,7 @@
 # Kumm
 
 **Les transports de Strasbourg : horaires, carte, lignes et itinéraires.**
-Kumm (« viens » en alsacien) est une application Android indépendante pour le réseau CTS et les trains TER de l'Eurométropole de Strasbourg. Elle fonctionne **sans compte et sans serveur** : les horaires officiels sont enregistrés sur le téléphone et restent consultables hors connexion.
+Kumm (« viens » en alsacien) est une application Android indépendante pour le réseau CTS et les trains TER de l'Eurométropole de Strasbourg. Elle fonctionne sans compte. Les horaires officiels sont enregistrés sur le téléphone et restent consultables hors connexion.
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -39,10 +39,10 @@ Kumm utilise les **données ouvertes officielles** de la CTS (trams et bus) et d
 
 Deux choses à savoir :
 
-- **Les horaires sont théoriques**, pas en temps réel : retards, suppressions et perturbations ne sont pas connus de l'application.
-- **La position d'un véhicule sur la carte est estimée** à partir de ses horaires et de son parcours. Ce n'est pas un GPS.
+- **Les prochains passages CTS** affichent les estimations en direct quand le relais est configuré et que la CTS fournit des données exploitables. Les horaires théoriques restent disponibles hors connexion. Les horaires TER restent théoriques.
+- **La position d'un véhicule sur la carte est estimée** à partir de ses horaires et de son parcours. Le relais peut fournir les estimations CTS les plus récentes pour les trams et bus.
 
-Les fonctions qui exigent vraiment le temps réel (informations trafic, ponctualité mesurée, signalements, disponibilité des vélos Vélhop) ne sont pas disponibles pour l'instant et affichent « Bientôt disponible ».
+Avec le relais configuré, Kumm affiche aussi les infos trafic CTS, les places libres des parkings relais, la disponibilité des vélos Vélhop et la ponctualité mesurée par le serveur.
 
 ## Vie privée
 

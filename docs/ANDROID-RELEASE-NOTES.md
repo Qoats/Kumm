@@ -1,5 +1,5 @@
-## Kumm 0.54.3
+## Kumm 0.54.4
 
-- Retour haptique sur les boutons, selon les réglages Android.
-- Les styles de l’interface défilent horizontalement, avec un aperçu dans chaque bouton. Les couleurs se règlent sur le même écran.
-- La date de mise à jour des horaires CTS utilisés est affichée dans Réglages → À propos.
+- Départs des trams et bus en temps réel lorsque le relais Kumm est accessible. Les horaires théoriques restent disponibles hors connexion.
+- Infos trafic CTS, ponctualité, disponibilité des parkings relais et des stations Vélhop via le relais Kumm.
+- Affichage de la source et de la date de mise à jour lorsqu’elle est disponible.

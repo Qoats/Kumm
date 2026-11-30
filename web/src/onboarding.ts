@@ -5,6 +5,7 @@ import { AUTONOMOUS, STATIC_SITE } from "./local";
  * Si les conditions changent (TERMS_VERSION), seule l'étape des conditions est reproposée.
  */
 import { NATIVE, PUSH_READY } from "./alerts";
+import { ONLINE_SERVICES } from "./config";
 import { ic } from "./icons";
 import { KINDS } from "./kinds";
 import type { Layer } from "./kinds";
@@ -63,36 +64,35 @@ export function onboardingView(steps: StepId[], i: number, refused = false): str
   switch (id) {
     case "welcome":
       body = `<img class="onb-applogo" src="/favicon.svg" alt="" width="76" height="76"><h1>Bienvenue dans Kumm</h1>
-        <p>${AUTONOMOUS ? "Les horaires officiels CTS et TER, la carte du réseau avec ses véhicules, les itinéraires et les favoris : sans serveur Kumm, et même hors connexion." : "Les prochains trams et bus de Strasbourg, la carte du réseau et les perturbations en cours, au même endroit."}</p>
+        <p>${AUTONOMOUS ? "Les horaires officiels CTS et TER, la carte du réseau, les itinéraires et les favoris restent accessibles hors connexion." : "Les prochains trams et bus de Strasbourg, la carte du réseau et les perturbations en cours, au même endroit."}</p>
         <p class="onb-note">Kumm est une application indépendante : elle utilise les données ouvertes de la CTS, mais n’est pas éditée par la CTS.</p>`;
       actions = next("Découvrir");
       break;
     case "features":
       body = `<h1>Fonctionnalités</h1>
-        ${AUTONOMOUS ? row(ic("clock"), "Horaires théoriques", "Les prochains départs officiels, conservés sur le téléphone et recalculés toutes les 30 secondes.") : row(ic("clock"), "Passages en direct", "Les prochains départs à chaque arrêt, en temps réel.")}
+        ${AUTONOMOUS ? row(ic("clock"), "Prochains départs", "Estimations de la CTS quand elles sont disponibles, horaires officiels enregistrés hors connexion.") : row(ic("clock"), "Passages en direct", "Les prochains départs à chaque arrêt, en temps réel.")}
         ${row(ic("pin"), "Carte", "Les arrêts à proximité et les trams et bus en circulation, positions estimées d’après les horaires.")}
         ${row(ic("route"), "Itinéraires", "Calcul et guidage en transports, à pied ou à vélo depuis un arrêt, une adresse ou un lieu.")}
-        ${AUTONOMOUS ? "" : row(ic("mail"), "Infos trafic", "Les perturbations et travaux en cours sur le réseau.")}
-        ${row(ic("bike"), AUTONOMOUS ? (STATIC_SITE ? "Parkings relais" : "Parkings relais et stations Vélhop") : "Vélhop et parkings relais", AUTONOMOUS ? "Leurs emplacements sur la carte." : "Les vélos et les places disponibles.")}
-        ${AUTONOMOUS ? `<p class="onb-note">Retards, infos trafic et disponibilités en direct : Bientôt disponible.</p>` : ""}`;
+        ${ONLINE_SERVICES ? row(ic("mail"), "Infos trafic", "Les perturbations et travaux en cours sur le réseau.") : ""}
+        ${row(ic("bike"), STATIC_SITE && !ONLINE_SERVICES ? "Parkings relais" : "Vélhop et parkings relais", ONLINE_SERVICES ? "Les vélos et les places disponibles." : "Leurs emplacements sur la carte.")}`;
       actions = next();
       break;
     case "map":
       body = `<h1>Les symboles de la carte</h1>
         <div class="onb-legend">${LEGEND.map(([k, t]) => `<div>${markerIcon(k, 30)}<span>${t}</span></div>`).join("")}</div>
-        ${AUTONOMOUS ? "" : `        <div class="onb-legend onb-legend2">
+        ${ONLINE_SERVICES ? `        <div class="onb-legend onb-legend2">
           <div><span class="ln sm" style="background:#009EE0;color:#fff">B<span class="al">!</span></span><span>Ligne perturbée · informations trafic disponibles</span></div>
           <div><span class="onb-live"><span class="live"></span></span><span>Horaire en temps réel (sinon, horaire prévu)</span></div>
           <div><b class="onb-quai">À quai</b><span>Le tram ou le bus est à l’arrêt</span></div>
-        </div>`}
-        <p class="onb-note">Les catégories en haut de la carte (${KINDS.tram.label}, ${KINDS.bus.label}${STATIC_SITE ? "" : `, ${KINDS.velhop.label}`}…) servent à afficher ou masquer chaque type de point.</p>`;
+        </div>` : ""}
+        <p class="onb-note">Les catégories en haut de la carte (${KINDS.tram.label}, ${KINDS.bus.label}${STATIC_SITE && !ONLINE_SERVICES ? "" : `, ${KINDS.velhop.label}`}…) servent à afficher ou masquer chaque type de point.</p>`;
       actions = next();
       break;
     case "where":
       body = `<h1>Où trouver quoi</h1>
         ${row(ic("sliders"), "Réglages", AUTONOMOUS ? "En haut de l’accueil : thème, accessibilité, version de l’application, mentions légales." : "En haut de l’accueil : thème, alertes trafic, version de l’application, mentions légales.")}
         ${row(ic("heart"), "Favoris", "Le cœur sur la fiche d’un arrêt ajoute ses prochains passages à l’accueil.")}
-        ${AUTONOMOUS ? "" : row(ic("mail"), "Infos trafic", "En haut de l’accueil, toutes les perturbations en cours.")}
+        ${ONLINE_SERVICES ? row(ic("mail"), "Infos trafic", "En haut de l’accueil, toutes les perturbations en cours.") : ""}
         ${row(ic("pin"), "Carte", "En bas de l’écran : la carte, les arrêts et les départs à proximité.")}
         ${row(ic("search"), "Recherche et « Naviguer »", "En bas de l’écran : un arrêt, une adresse ou un lieu, puis « Naviguer » pour choisir l’itinéraire et l’heure.")}`;
       actions = next();

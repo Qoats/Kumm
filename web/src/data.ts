@@ -86,7 +86,7 @@ export interface TrafficMsg {
 
 /** Infos trafic en cours (rempli au démarrage puis toutes les 5 minutes) */
 export const MESSAGES: TrafficMsg[] = [];
-export const MSG_STATE: { status: "loading" | "ok" | "error" } = { status: "loading" };
+export const MSG_STATE: { status: "loading" | "ok" | "error"; at?: number } = { status: "loading" };
 const sameLine = (a: string, b: string): boolean => a === b || lineLabel(a) === lineLabel(b);
 export const messagesFor = (l: string): TrafficMsg[] => MESSAGES.filter(m => m.lines.some(r => sameLine(r, l)));
 /** Infos trafic qui citent un arrêt par son nom (arrêt non desservi, déplacé, terminus modifié…) */

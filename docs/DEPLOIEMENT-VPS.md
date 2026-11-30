@@ -70,6 +70,8 @@ nano .env
 ```
 Vérifiez `GEO_USER_AGENT` (indiquez une adresse de contact). Les horaires GTFS publics fonctionnent avec `CTS_MODE=scheduled`. Le jeton serveur est requis uniquement lors d’une activation autorisée de SIRI. Enregistrez avec Ctrl+O, Entrée, puis quittez avec Ctrl+X. `chmod 600 .env` limite la lecture du fichier à votre utilisateur. Vous ne refaites cette étape qu'une fois : les mises à jour ne touchent pas à ce fichier.
 
+Pour un VPS qui sert les données dynamiques à Android et GitLab Pages, utilisez `CTS_MODE=live`, `CTS_TRAFFIC=1` et `CTS_COLLECTOR=1`. Consultez la [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-gitlab-pages) pour conserver les sites GitLab Pages et leur fournir l’adresse HTTPS du VPS.
+
 ## 6. Lancer
 ```
 docker compose up -d --build

@@ -34,7 +34,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 import "./button-haptics";
-import { loadServerMode, CONFIG, VERSION, url } from "./config";
+import { loadServerMode, CONFIG, ONLINE_SERVICES, VERSION, url } from "./config";
 import { COLORS, DIRS, LINE_MODES, LINE_NAMES, MESSAGES, TEXT_COLORS, MSG_STATE, isHub, isTram, kindOfStop, lineKind, lineLabel } from "./data";
 import { ic, type IconName } from "./icons";
 import { TRAINS, ensureForecast, ensureReports, sendReport, ensureLineRoute, ensureStats, loadLineInfo, loadMessages, loadPois, loadQuayLines, loadQuayModes, loadStops, nextDepartures, nextTrains, OFFLINE, onOfflineChange, placeOnTramQuays, plannedDepartures } from "./api";
@@ -840,7 +840,7 @@ document.addEventListener("visibilitychange", () => departureClock(nativeActive 
 if (AUTONOMOUS) void CapApp.addListener("appStateChange", ({ isActive }) => {
   nativeActive = isActive;
   departureClock(isActive && !document.hidden);
-  if (isActive) locateIfAllowed();
+  if (isActive) { locateIfAllowed(); refreshServices(); }
 });
 
 /* ============ DONNÉES RÉELLES ============ */
@@ -856,13 +856,44 @@ function rebuildPois(): void {
 async function refreshMessages(): Promise<void> {
   try {
     const list = await loadMessages();
+    if (!navigator.onLine) return;
     MESSAGES.length = 0; MESSAGES.push(...list);
     MSG_STATE.status = "ok";
+    MSG_STATE.at = Date.now();
     checkAlerts(S.alerts, MESSAGES);
     render();
   } catch (e) {
     console.warn("Infos trafic indisponibles :", e);
-    if (MSG_STATE.status === "loading") { MSG_STATE.status = "error"; render(); }
+    if (MSG_STATE.status !== "error") { MSG_STATE.status = "error"; render(); }
+  }
+}
+
+let poiGeneration = 0;
+async function refreshPois(): Promise<void> {
+  const generation = ++poiGeneration;
+  const list = await loadPois(remotePois);
+  if (generation !== poiGeneration) return;
+  remotePois = list;
+  rebuildPois();
+  refreshMarkers();
+  render();
+}
+
+let poiRefreshAt = 0, trafficRefreshAt = 0;
+function refreshServices(force = false): void {
+  const now = Date.now();
+  if (force || !poiRefreshAt || (ONLINE_SERVICES && navigator.onLine && now - poiRefreshAt >= 60_000)) {
+    poiRefreshAt = now;
+    void refreshPois().catch(console.warn);
+  }
+  if (!navigator.onLine) {
+    if (MSG_STATE.status === "ok") { MSG_STATE.status = "error"; render(); }
+    return;
+  }
+  const trafficInterval = MSG_STATE.status === "error" ? 60_000 : 5 * 60_000;
+  if ((AUTONOMOUS ? ONLINE_SERVICES : CONFIG.CTS_TRAFFIC) && (force || now - trafficRefreshAt >= trafficInterval)) {
+    trafficRefreshAt = now;
+    void refreshMessages();
   }
 }
 
@@ -914,12 +945,9 @@ async function initReal(): Promise<void> {
   await loadServerMode().catch(e => { if (!AUTONOMOUS) toast(String(e)); });
   render();
   // alertes : réglages renvoyés au programme d'arrière-plan à chaque démarrage ; toucher une notification ouvre les infos trafic
-  if (CONFIG.CTS_TRAFFIC && S.alerts.enabled) syncAlerts(S.alerts).catch(e => console.warn("Alertes trafic :", e));
+  if (!AUTONOMOUS && CONFIG.CTS_TRAFFIC && S.alerts.enabled) syncAlerts(S.alerts).catch(e => console.warn("Alertes trafic :", e));
   onAlertTap(() => { S.overlay = { k: "msgs" }; render(); });
-  if (CONFIG.CTS_TRAFFIC) {
-    void refreshMessages();
-    setInterval(() => { if (!document.hidden) void refreshMessages(); }, 5 * 60_000);
-  }
+  refreshServices();
   // modes des lignes (tram / bus / TER) : améliore le classement des arrêts dès qu'ils arrivent
   void loadLineInfo().then(info => { Object.assign(LINE_MODES, info.modes); Object.assign(LINE_NAMES, info.names); Object.assign(COLORS, info.colors); Object.assign(TEXT_COLORS, info.text); Object.assign(DIRS, info.ends); render(); }).catch(e => console.warn("lines-discovery indisponible :", e));
   // 1) démarrage instantané avec la liste d'arrêts gardée sur le téléphone (7 jours)
@@ -964,8 +992,6 @@ async function initReal(): Promise<void> {
     try { localStorage.setItem("quayModes", JSON.stringify(m)); } catch { /* ignoré */ }
     applyQuayModes();
   }).catch(() => { /* on garde les positions connues */ });
-  // points d'intérêt (P+R, Vélopark…) : chargés à part, une panne ne bloque rien
-  void loadPois().then(list => { remotePois = list; rebuildPois(); render(); });
   realInitialized = true;
   if (localCatalogPending) {
     localCatalogPending = false;
@@ -1004,7 +1030,19 @@ if (!NATIVE) {
   window.addEventListener("offline", () => toast("Hors connexion"));
   onOfflineChange(render);
 }
-window.addEventListener("online", () => { if (!NATIVE) toast("Connexion rétablie"); void loadDeps(); });
+function reloadDeparturesAfterNetworkChange(): void {
+  clearDepartureCache();
+  void loadDeps();
+}
+window.addEventListener("offline", () => { reloadDeparturesAfterNetworkChange(); refreshServices(true); render(); });
+window.addEventListener("online", () => {
+  if (!NATIVE) toast("Connexion rétablie");
+  reloadDeparturesAfterNetworkChange();
+  refreshServices(true);
+  render();
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshServices(); });
+setInterval(() => { if (!document.hidden && nativeActive) refreshServices(); }, 15_000);
 
 /* Android : le bouton « retour » ferme d'abord le guidage, une fenêtre ou une fiche, puis revient à l'accueil, puis quitte */
 if (Capacitor.isNativePlatform()) {

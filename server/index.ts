@@ -2,7 +2,7 @@
 // en gardant le jeton CTS côté serveur. Conçu pour un usage public : limites, cache borné, compression, arrêt propre.
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { AUTH, BASE, CTS_LIVE, CTS_TRAFFIC, CACHE_MAX, CTS_BUDGET_PER_MIN, ENABLE_DIAG, LIMIT, MIN_APP_VERSION, ORIGINS, PORT, REQUESTOR, ROOT, STALE_REALTIME_S, TILE_LIMIT, TOKEN, UNKNOWN_REF_PER_MIN, VALIDATE_STOP_REFS, VERSION } from "./config.js";
+import { AUTH, BASE, BIND_HOST, CTS_COLLECTOR, CTS_LIVE, CTS_TRAFFIC, CACHE_MAX, CTS_BUDGET_PER_MIN, ENABLE_DIAG, LIMIT, MIN_APP_VERSION, ORIGINS, PORT, REQUESTOR, ROOT, STALE_REALTIME_S, TILE_LIMIT, TOKEN, UNKNOWN_REF_PER_MIN, VALIDATE_STOP_REFS, VERSION } from "./config.js";
 import { cacheGet, cacheSet, cacheSize, cacheStats, cacheSweep } from "./cache.js";
 import { ctsCallsLastMinute, ctsPaused, describeError, fetchCts, fetchRetry } from "./cts.js";
 import { diag } from "./diag.js";
@@ -10,6 +10,7 @@ import { GEO_USER_AGENT, geoUpstream } from "./geo.js";
 import { reqOf, securityHeaders, send } from "./http.js";
 import { clientIp, withinLimit } from "./limit.js";
 import { parkingsRelais, poiResult, velhop } from "./poi.js";
+import type { PoiItem } from "./poi.js";
 import { recordRequest, stats } from "./stats.js";
 import { serveStatic } from "./static.js";
 import { serveUpdate, updateStatus } from "./updates.js";
@@ -34,7 +35,7 @@ import { observationStatus } from "./observations.js";
 import { tripAt, tripById } from "./trips.js";
 import { alertsStatus, startAlerts, subscribe } from "./alerts.js";
 import type { TrafficMessage } from "./messages.js";
-import { quayLinesJson, quayModesJson, realtimeStatus, setStopIndex, startRealtime, stopMonitoringFromSnapshot } from "./realtime.js";
+import { quayLinesJson, quayModesJson, realtimeStatus, refreshRealtime, setStopIndex, snapshotIsCurrent, startRealtime, stopMonitoringFromSnapshot } from "./realtime.js";
 import { receiveRide, rideStatus } from "./ride.js";
 import type { CtsResult } from "./cts.js";
 
@@ -171,6 +172,22 @@ function upstreamFor(name: string, search: string): () => Promise<CtsResult> {
 
 async function api(res: ServerResponse, url: URL): Promise<void> {
   const name = url.pathname.slice("/api/".length);
+  if (name === "cts/departures") {
+    res.setHeader("Cache-Control", "no-store");
+    const refs = [...new Set(url.searchParams.getAll("MonitoringRef"))].sort();
+    if (!refs.length || refs.length > 30 || refs.some(ref => !REF.test(ref))) return send(res, 400, "text/plain", "Codes de quai invalides");
+    if (!CTS_LIVE) return send(res, 503, "text/plain", "Temps réel CTS indisponible");
+    const snapshot = stopMonitoringFromSnapshot(refs);
+    if (snapshot) {
+      stats.snapshotServed++;
+      return send(res, 200, "application/json; charset=utf-8", snapshot, "SNAPSHOT");
+    }
+    if (CTS_COLLECTOR) return send(res, 503, "text/plain", "Aucun départ disponible dans le relevé CTS");
+    const params = new URLSearchParams({ MaximumStopVisits: "60" });
+    for (const ref of refs) params.append("MonitoringRef", ref);
+    const search = withRequestor("?" + params);
+    return cached(res, "cts:departures" + search, 30, 0, upstreamFor("stop-monitoring", search));
+  }
   if (name.startsWith("gtfs/")) {
     if (!scheduleReady()) await loadSchedule();
     if (!scheduleReady()) return send(res, 503, "text/plain", "Horaires théoriques CTS momentanément indisponibles");
@@ -182,7 +199,10 @@ async function api(res: ServerResponse, url: URL): Promise<void> {
       { cache: name === "gtfs/departures" ? "no-store" : "public, max-age=300" });
   }
   if (name === "messages" && !CTS_TRAFFIC) return send(res, 200, "application/json", JSON.stringify({ items: [], available: false, message: "Prochainement disponible" }), undefined, { cache: "no-store" });
-  if (name === "messages") return cached(res, "info:messages", 60, 3600, trafficMessages);
+  if (name === "messages") {
+    if (CTS_COLLECTOR) return sendCollected(res, collectedValue(collectedTraffic));
+    return cached(res, "info:messages", 60, 0, trafficMessages);
+  }
   // widgets Android (écran d'accueil) : réponses courtes depuis la mémoire, gardées 20 à 60 s
   if (name === "widget/traffic" && !CTS_TRAFFIC) return send(res, 503, "text/plain", "Prochainement disponible");
   if (name.startsWith("widget/")) {
@@ -226,6 +246,14 @@ async function api(res: ServerResponse, url: URL): Promise<void> {
     return cached(res, "info:stats:" + (line ?? ""), 300, 0, async () => ({ status: 200, type: "application/json; charset=utf-8", body: JSON.stringify(punctualityStats(line)) }));
   }
   if (name === "vehicles") return cached(res, "info:vehicles", 5, 0, async () => ({ status: 200, type: "application/json; charset=utf-8", body: JSON.stringify(vehiclesAt()) }));
+  if (name === "cts/vehicles") {
+    res.setHeader("Cache-Control", "no-store");
+    if (!snapshotIsCurrent()) return send(res, 503, "text/plain", "Positions CTS indisponibles");
+    return cached(res, "cts:vehicles", 5, 0, async () => {
+      const { now, vehicles } = vehiclesAt(Date.now(), false);
+      return { status: 200, type: "application/json; charset=utf-8", body: JSON.stringify({ now, vehicles: vehicles.filter(v => v.m !== "ter") }) };
+    });
+  }
   const conf = ALLOWED[name];
   if (!Object.hasOwn(ALLOWED, name)) return send(res, 404, "text/plain", "Endpoint inconnu");
   const clean = cleanQuery(name, url);
@@ -234,8 +262,12 @@ async function api(res: ServerResponse, url: URL): Promise<void> {
   if (name === "general-message" && !CTS_TRAFFIC) return send(res, 503, "text/plain", "Prochainement disponible");
   // passages en direct : d'abord la photo du réseau gardée en mémoire (aucun appel à la CTS)
   if (name === "stop-monitoring") {
-    const fromSnapshot = stopMonitoringFromSnapshot(url.searchParams.get("MonitoringRef") ?? "");
+    const ref = url.searchParams.get("MonitoringRef") ?? "";
+    const fromSnapshot = stopMonitoringFromSnapshot(CTS_COLLECTOR ? [ref] : ref);
     if (fromSnapshot) { stats.snapshotServed++; return send(res, 200, "application/json; charset=utf-8", fromSnapshot, "SNAPSHOT"); }
+  }
+  if (CTS_COLLECTOR && ["stop-monitoring", "estimated-timetable", "general-message", "park-and-ride"].includes(name)) {
+    return send(res, 503, "text/plain", "Utilisez les données collectées par Kumm");
   }
   const search = withRequestor(clean);
   // arrêt absent de la liste officielle : toléré (au cas où elle serait incomplète) mais limité, et jamais gardé en mémoire
@@ -255,10 +287,64 @@ async function trafficMessages(): Promise<CtsResult> {
   return { status: 200, type: "application/json; charset=utf-8", body: JSON.stringify({ items: parseGeneralMessages(r.body) }) };
 }
 
+interface Collected<T> { at: number; value: T }
+let collectedTraffic: Collected<CtsResult> | undefined;
+let collectedParkings: Collected<PoiItem[]> | undefined;
+let collectedBikes: Collected<PoiItem[]> | undefined;
+
+function collectedValue<T>(feed: Collected<T> | undefined): T | undefined {
+  return feed && Date.now() - feed.at < 90_000 ? feed.value : undefined;
+}
+
+function sendCollected(res: ServerResponse, result: CtsResult | undefined): Promise<void> {
+  res.setHeader("Cache-Control", "no-store");
+  return result
+    ? send(res, result.status, result.type, result.body, "COLLECTED")
+    : send(res, 503, "text/plain", "Relevé indisponible");
+}
+
+/** Un seul cycle serveur, quelle que soit la fréquentation de l'application. */
+function startCollector(): void {
+  let running = false, nextPoi = 0;
+  const round = async () => {
+    if (running) return;
+    running = true;
+    const now = Date.now();
+    try {
+      const jobs = [refreshRealtime()];
+      if (CTS_TRAFFIC) jobs.push(trafficMessages().then(value => {
+        if (value.status !== 200) throw Error("Infos trafic HTTP " + value.status);
+        collectedTraffic = { at: Date.now(), value };
+      }));
+      // La CTS annonce max-age=60 pour les P+R et le flux Vélhop annonce ttl=60.
+      if (now + 100 >= nextPoi) {
+        nextPoi = now + 60_000;
+        jobs.push(
+          parkingsRelais().then(value => { collectedParkings = { at: Date.now(), value }; }),
+          velhop().then(value => { collectedBikes = { at: Date.now(), value }; })
+        );
+      }
+      for (const result of await Promise.allSettled(jobs)) {
+        if (result.status === "rejected") console.warn("Collecte :", describeError(result.reason));
+      }
+    } finally { running = false; }
+  };
+  void round().then(() => {
+    startBikes(() => collectedValue(collectedBikes) ?? []);
+    startParks(() => collectedValue(collectedParkings) ?? []);
+  });
+  setInterval(() => { void round(); }, 30_000).unref();
+}
+
 /** Infos trafic pour la surveillance des alertes (même source que /api/messages, gardée 55 s) */
 let msgMemo: { at: number; items: TrafficMessage[] } = { at: 0, items: [] };
 async function currentMessages(): Promise<TrafficMessage[]> {
   if (!CTS_TRAFFIC) return [];
+  if (CTS_COLLECTOR) {
+    const payload = collectedValue(collectedTraffic);
+    if (!payload) throw Error("Relevé des infos trafic indisponible");
+    return (JSON.parse(payload.body) as { items: TrafficMessage[] }).items;
+  }
   if (Date.now() - msgMemo.at < 55_000) return msgMemo.items;
   const r = await trafficMessages();
   if (r.status !== 200) throw new Error("HTTP " + r.status);
@@ -269,6 +355,7 @@ async function currentMessages(): Promise<TrafficMessage[]> {
 /** P+R pour les widgets (gardés 2 min) */
 let prMemo: { at: number; items: Awaited<ReturnType<typeof parkingsRelais>> } = { at: 0, items: [] };
 async function prItems(): Promise<Awaited<ReturnType<typeof parkingsRelais>>> {
+  if (CTS_COLLECTOR) return collectedValue(collectedParkings) ?? [];
   if (Date.now() - prMemo.at < 120_000) return prMemo.items;
   prMemo = { at: Date.now(), items: await parkingsRelais() };
   return prMemo.items;
@@ -277,6 +364,7 @@ async function prItems(): Promise<Awaited<ReturnType<typeof parkingsRelais>>> {
 /** Vélhop pour les widgets (gardés 60 s : un widget par station ne déclenche pas un appel chacun) */
 let veloMemo: { at: number; items: Awaited<ReturnType<typeof velhop>> } = { at: 0, items: [] };
 async function velhopItems(): Promise<Awaited<ReturnType<typeof velhop>>> {
+  if (CTS_COLLECTOR) return collectedValue(collectedBikes) ?? [];
   if (Date.now() - veloMemo.at < 60_000) return veloMemo.items;
   veloMemo = { at: Date.now(), items: await velhop() };
   return veloMemo.items;
@@ -433,7 +521,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   if (p === "/api/reports") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ items: reportsFor((url.searchParams.get("stop") ?? "").slice(0, 40), (typeof req.headers["x-kumm-device"] === "string" ? req.headers["x-kumm-device"] : "").slice(0, 64)) }), undefined, { cache: "private, no-store" });
   if (p.startsWith("/api/")) return api(res, url);
   if (p.startsWith("/geo/")) return geo(res, url);
-  if (p === "/poi/velhop") return cached(res, "poi:velhop", 60, 600, async () => poiResult(await velhop()));
+  if (p === "/poi/velhop") {
+    if (CTS_COLLECTOR) {
+      const items = collectedValue(collectedBikes);
+      return sendCollected(res, items && poiResult(items));
+    }
+    return cached(res, "poi:velhop", 60, 0, async () => poiResult(await velhop()));
+  }
   if (p === "/poi/velhop-forecast") {
     const id = (url.searchParams.get("id") ?? "").slice(0, 60);
     if (!/^(velhop-)?[\w-]+$/.test(id)) return send(res, 400, "text/plain", "Station inconnue");
@@ -444,7 +538,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const f = parkForecast((url.searchParams.get("id") ?? "").slice(0, 40));
     return f ? send(res, 200, "application/json; charset=utf-8", JSON.stringify(f)) : send(res, 404, "text/plain", "Parking inconnu");
   }
-  if (p === "/poi/pr") return cached(res, "poi:pr", 120, 3600, async () => poiResult(await parkingsRelais()));
+  if (p === "/poi/pr") {
+    if (CTS_COLLECTOR) {
+      const items = collectedValue(collectedParkings);
+      return sendCollected(res, items && poiResult(items));
+    }
+    return cached(res, "poi:pr", 60, 0, async () => poiResult(await parkingsRelais()));
+  }
   if (isTile) {
     if (!tileRefererAllowed(req)) { res.writeHead(403, { "Content-Type": "text/plain" }); return void res.end("Tuiles réservées à l'application"); }
     return serveTile(res, p);
@@ -481,19 +581,22 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("unhandledRejection", r => console.error("Promesse rejetée :", r instanceof Error ? r.message : r));
 process.on("uncaughtException", e => { console.error("Erreur fatale :", e.message); process.exit(1); });
 
-server.listen(PORT, () => {
+server.listen({ port: PORT, host: BIND_HOST }, () => {
   console.log(`Kumm ${VERSION} : http://localhost:${PORT}`);
   if (CTS_LIVE) {
     void prefetch();
-    startRealtime();
+    if (CTS_COLLECTOR) startCollector();
+    else startRealtime();
     setInterval(() => { void prefetch(); }, 50 * 60_000).unref();
   }
   startSchedule();
   startTer();
   if (CTS_TRAFFIC) startAlerts(currentMessages);
   if (CTS_LIVE) startArrivals();
-  startBikes();
-  startParks();
+  if (!CTS_COLLECTOR) {
+    startBikes();
+    startParks();
+  }
 });
 
 // François SIROUX

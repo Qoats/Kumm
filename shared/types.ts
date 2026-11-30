@@ -14,6 +14,8 @@ export interface Stop {
   lines: LineId[];
   /** codes à essayer pour interroger l'API : code de l'arrêt, puis codes des quais */
   refs?: string[];
+  /** Codes de quai GTFS acceptés par le service CTS Stop Monitoring. */
+  ctsRefs?: string[];
   /** quais de l'arrêt (code StopCode et position) : sert à placer le repère d'une station de tram sur ses quais de tram */
   quays?: { code: string; lat: number; lon: number }[];
   /** gare SNCF (code UIC) : départs des trains TER ; Gare Centrale est reliée à la gare de Strasbourg */
@@ -25,6 +27,9 @@ export interface Departure {
   line: LineId;
   dest: string;
   times: number[];
+  /** Passages accompagnés d'une heure estimée par la CTS. */
+  liveTimes?: number[];
+  ctsUpdatedAt?: number;
   /** passages supprimés (heures prévues), si l'exploitant les signale */
   cancelled?: number[];
 }
@@ -78,6 +83,8 @@ export interface Poi {
   y: number;
   /** ex. « 212 places libres sur 400 » */
   info?: string;
+  updatedAt?: number;
+  source?: "cts" | "eurometropole" | "velhop";
 }
 
 // François SIROUX

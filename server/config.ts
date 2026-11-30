@@ -7,6 +7,7 @@ const num = (v: string | undefined, d: number): number => { const n = Number(v);
 
 export const CTS_LIVE = process.env.CTS_MODE === "live";
 export const CTS_TRAFFIC = CTS_LIVE && process.env.CTS_TRAFFIC === "1";
+export const CTS_COLLECTOR = CTS_LIVE && process.env.CTS_COLLECTOR === "1";
 export const TOKEN = CTS_LIVE ? (process.env.CTS_TOKEN ?? "").trim() : "";
 export const AUTH = "Basic " + Buffer.from(TOKEN + ":").toString("base64");
 export const BASE = process.env.CTS_BASE ?? "https://api.cts-strasbourg.eu/v1/siri/2.0";
@@ -14,6 +15,7 @@ export const ROOT = process.env.CTS_ROOT ?? "https://api.cts-strasbourg.eu/v1";
 /** Identifiant du demandeur exigé par le protocole SIRI (n'importe quel nom court) */
 export const REQUESTOR = process.env.CTS_REQUESTOR ?? "kumm";
 export const PORT = num(process.env.PORT, 3000);
+export const BIND_HOST = process.env.KUMM_BIND_HOST?.trim() || undefined;
 
 /* protection et capacité */
 export const LIMIT = num(process.env.RATE_LIMIT_PER_MIN, 600);          // API, adresses, trajets, parkings… par adresse (0 = aucune limite)

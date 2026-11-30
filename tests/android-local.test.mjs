@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
 import { createSchedule } from '../web/src/local-schedule.ts';
+import { parseCtsDepartures } from '../web/src/cts-departures.ts';
 import { planLocal } from '../web/src/local-planner.ts';
 import { foregroundClock } from '../web/src/foreground.ts';
 import { migrateFavourites } from '../web/src/migrate.ts';
@@ -18,8 +19,25 @@ const files = {
 };
 const archive = zipSync(Object.fromEntries(Object.entries(files).map(([k,v]) => [k,strToU8(v)])));
 const time = s => Date.parse(s);
+test('CTS labels only monitored estimates and rejects an expired or empty delivery', () => {
+  const now = time('2026-11-29T12:00:00Z');
+  const inMinutes = minutes => new Date(now + minutes * 60_000).toISOString();
+  const visit = call => ({ MonitoredVehicleJourney: { PublishedLineName: 'A', DestinationName: 'Terminus', MonitoredCall: call } });
+  const observed = visit({ AimedDepartureTime: inMinutes(2), ExpectedDepartureTime: inMinutes(4), Extension: { IsRealTime: true } });
+  const planned = visit({ AimedDepartureTime: inMinutes(8), ExpectedDepartureTime: inMinutes(10), Extension: { IsRealTime: false } });
+  const cancelled = visit({ AimedDepartureTime: inMinutes(6), DepartureStatus: 'cancelled' });
+  const reply = (until, visits) => ({ ServiceDelivery: { ResponseTimestamp: inMinutes(0), StopMonitoringDelivery: [{ ValidUntil: until, MonitoredStopVisit: visits }] } });
+  assert.deepEqual(parseCtsDepartures(reply(inMinutes(1), [observed, observed, planned, cancelled]), now), [{
+    line: 'A', dest: 'Terminus', times: [time(inMinutes(4)), time(inMinutes(8))],
+    liveTimes: [time(inMinutes(4))], ctsUpdatedAt: now, cancelled: [time(inMinutes(6))]
+  }]);
+  assert.equal(parseCtsDepartures(reply(inMinutes(-1), [observed]), now), null);
+  assert.equal(parseCtsDepartures(reply(inMinutes(1), []), now), null);
+});
+
 test('local calendars, exceptions, previous service day, aliases and boarding rules', async () => {
   const f = createSchedule(); await f.load(archive);
+  assert.equal(f.scheduledStops().StopPointsDelivery.AnnotatedStopPointRef[0].Extension.GtfsStopCode, 'C1');
   assert.equal(f.scheduledVisits(['C1'],time('2026-11-17T00:00:00+01:00'),10)[0].time,time('2026-11-17T00:10:00+01:00'));
   const visits = f.scheduledVisits(['ABC'],time('2026-11-17T11:00:00+01:00'),10);
   assert.equal(visits.length,1); assert.equal(visits[0].time,time('2026-11-17T12:50:00+01:00'));

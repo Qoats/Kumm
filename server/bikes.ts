@@ -6,6 +6,7 @@ import { fetchRetry } from "./cts.js";
 import { Forecaster } from "./forecast.js";
 import { GEO_USER_AGENT } from "./geo.js";
 import { VELHOP_STATUS } from "./poi.js";
+import type { PoiItem } from "./poi.js";
 
 const EVERY = 10 * 60_000;
 const fc = new Forecaster("velhop-history.json");
@@ -27,9 +28,14 @@ async function sample(): Promise<void> {
   }
 }
 
-export function startBikes(): void {
-  void sample();
-  setInterval(() => { void sample(); }, EVERY).unref();
+export function startBikes(collected?: () => PoiItem[]): void {
+  const record = () => {
+    if (!collected) { void sample(); return; }
+    const values = new Map(collected().flatMap(p => p.count ? [[p.id.replace(/^velhop-/, ""), p.count] as const] : []));
+    if (values.size) fc.record(values);
+  };
+  record();
+  setInterval(record, EVERY).unref();
 }
 
 export interface BikeForecast {

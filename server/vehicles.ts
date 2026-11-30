@@ -193,7 +193,7 @@ export function allCourses(now = Date.now()): { courses: Course[]; stopPos: Stop
   return { courses: [...(cts?.courses ?? []), ...ter.courses], stopPos, at: snap?.at ?? null };
 }
 
-export function vehiclesAt(now = Date.now()): { now: number; at: number | null; vehicles: Vehicle[] } {
+export function vehiclesAt(now = Date.now(), includeShared = true): { now: number; at: number | null; vehicles: Vehicle[] } {
   const snap = snapshot(now);
   if (snap && chainsAt !== snap.at) { buildChains(snap.courses); chainsAt = snap.at; }
   const { courses, stopPos, at } = allCourses(now);
@@ -214,7 +214,7 @@ export function vehiclesAt(now = Date.now()): { now: number; at: number | null; 
       continue;
     }
     // un voyageur à bord partage sa position : vraie position, retard sur l'horaire prévu, prochains passages recalés
-    const shared = sharedPosition(c.id, now);
+    const shared = includeShared ? sharedPosition(c.id, now) : null;
     const where = shared ? locateOnCourse(shared, calls) : null;
     if (shared && where) {
       const k = where.k, s0 = calls[k], s1 = calls[k + 1];

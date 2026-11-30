@@ -4,6 +4,7 @@
  */
 import { Forecaster } from "./forecast.js";
 import { prOccupancy } from "./poi.js";
+import type { PoiItem } from "./poi.js";
 
 const EVERY = 10 * 60_000;
 const fc = new Forecaster("pr-history.json");
@@ -18,9 +19,14 @@ async function sample(): Promise<void> {
   }
 }
 
-export function startParks(): void {
-  void sample();
-  setInterval(() => { void sample(); }, EVERY).unref();
+export function startParks(collected?: () => PoiItem[]): void {
+  const record = () => {
+    if (!collected) { void sample(); return; }
+    const values = new Map(collected().flatMap(p => p.count ? [[p.id, p.count] as const] : []));
+    if (values.size) fc.record(values);
+  };
+  record();
+  setInterval(record, EVERY).unref();
 }
 
 /** maintenant, puis toutes les 30 min pendant 4 h : places libres, part du temps où le parking est complet */

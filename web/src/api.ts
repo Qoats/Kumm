@@ -3,7 +3,8 @@ import { AUTONOMOUS, STATIC_SITE, localQuery } from "./local";
 import { Capacitor } from "@capacitor/core";
 import type { Departure, Poi, PoiKind, Stop } from "../../shared/types";
 import type { SiriStopMonitoring, SiriStopPoints } from "../../shared/cts-api";
-import { CONFIG, url } from "./config";
+import { CONFIG, CTS_RELAY_URL, ONLINE_SERVICES, serviceUrl, url } from "./config";
+import { parseCtsDepartures } from "./cts-departures";
 import { kindOfStop } from "./data";
 import { groupStops } from "./stop-catalog";
 export { placeOnTramQuays } from "./stop-catalog";
@@ -124,6 +125,10 @@ export function nextDepartures(stop: Stop): Promise<Departure[]> {
 async function fetchDepartures(stop: Stop): Promise<Departure[]> {
 
   const candidates = [...new Set(stop.refs ?? [stop.id])];
+  const ctsRefs = stop.ctsRefs?.filter(ref => /^[A-Za-z0-9_.-]{1,60}$/.test(ref)) ?? [];
+  const onlineCts = AUTONOMOUS && CTS_RELAY_URL && ctsRefs.length && navigator.onLine
+    ? fetchCtsDepartures(ctsRefs)
+    : null;
   const map: Record<string, Departure> = {};
   debug.last = [];
   debug.info = { id: stop.id, name: stop.name, lines: stop.lines, kind: kindOfStop(stop), essais: candidates };
@@ -135,6 +140,8 @@ async function fetchDepartures(stop: Stop): Promise<Departure[]> {
       answered = true;
     } catch (e) { lastError = e; debug.last.push({ gare: stop.sncf, error: e instanceof Error ? e.message : String(e) }); }
   }
+  const realTime = await onlineCts;
+  if (realTime && navigator.onLine) return [...Object.values(map), ...realTime];
   for (const ref of candidates) {
     try {
       const j = await get<SiriStopMonitoring>((CONFIG.CTS_REALTIME ? "/stop-monitoring" : "/gtfs/departures") + "?MonitoringRef=" + encodeURIComponent(ref));
@@ -169,6 +176,26 @@ async function fetchDepartures(stop: Stop): Promise<Departure[]> {
   const out = Object.values(map);
   out.forEach(d => d.times.sort((a, b) => a - b));
   return out;
+}
+
+async function fetchCtsDepartures(refs: string[]): Promise<Departure[] | null> {
+  const params = new URLSearchParams(refs.map(ref => ["MonitoringRef", ref]));
+  try {
+    const response = await fetch(CTS_RELAY_URL + "/api/cts/departures?" + params, {
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(3500)
+    });
+    return response.ok ? parseCtsDepartures(await response.json(), Date.now()) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function serviceJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(serviceUrl(path), { signal: AbortSignal.timeout(5000), ...init });
+  if (!response.ok) throw new HttpError(response.status, "HTTP " + response.status);
+  return response.json();
 }
 
 export async function loadStops(): Promise<Stop[]> {
@@ -237,11 +264,11 @@ export interface LineStats { since: string | null; days: number; line: string; a
 export const STATS: Record<string, { at: number; v?: NetStats | LineStats; failed?: boolean }> = {};
 const statsLoading = new Set<string>();
 export function ensureStats(line: string, done: () => void): void {
-  if (AUTONOMOUS) return;
+  if (!ONLINE_SERVICES || !navigator.onLine) return;
   const r = STATS[line];
   if ((r && Date.now() - r.at < (r.failed ? 30_000 : 300_000)) || statsLoading.has(line)) return;
   statsLoading.add(line);
-  get<NetStats | LineStats>("/stats" + (line ? "?line=" + encodeURIComponent(line) : ""))
+  serviceJson<NetStats | LineStats>("/api/stats" + (line ? "?line=" + encodeURIComponent(line) : ""))
     .then(v => { STATS[line] = { at: Date.now(), v }; }, () => { STATS[line] = { at: Date.now(), failed: true }; })
     .finally(() => { statsLoading.delete(line); done(); });
 }
@@ -263,26 +290,27 @@ export async function loadLineInfo(): Promise<LineInfo> {
 
 /** Infos trafic en cours (incidents et travaux), déjà en texte brut */
 export async function loadMessages(): Promise<TrafficMsg[]> {
-  return (await get<{ items?: TrafficMsg[] }>("/messages")).items ?? [];
+  const data = await serviceJson<{ items?: TrafficMsg[]; available?: boolean }>("/api/messages");
+  if (data.available === false || !Array.isArray(data.items)) throw Error("Flux trafic indisponible");
+  return data.items;
 }
 
 /** Stations Vélhop et parkings relais : sources ouvertes, relayées par notre serveur */
-export async function loadPois(): Promise<Poi[]> {
-  if (STATIC_SITE) return (await localPois()).filter(p => p.kind !== "velhop");   // le site n'affiche ni Vélhop ni infos trafic
-  if (AUTONOMOUS) return localPois();
-  const out: Poi[] = [];
+export async function loadPois(previous: Poi[] = []): Promise<Poi[]> {
+  const local = AUTONOMOUS ? await localPois(!STATIC_SITE && !ONLINE_SERVICES) : [];
+  const out = new Map(local.filter(p => ONLINE_SERVICES || !STATIC_SITE || p.kind !== "velhop").map(p => [p.id, p]));
+  for (const p of previous) if (!out.has(p.id)) out.set(p.id, { ...p, info: p.kind === "pr" ? "Disponibilité inconnue" : undefined, updatedAt: undefined });
+  if (!ONLINE_SERVICES || !navigator.onLine) return [...out.values()];
   const sources: { path: string; kind: PoiKind }[] = [{ path: "/poi/pr", kind: "pr" }, { path: "/poi/velhop", kind: "velhop" }];
   await Promise.all(sources.map(async s => {
     try {
-      const r = await fetch(url(s.path));
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const j = (await r.json()) as { items?: { id: string; name: string; lat: number; lon: number; info?: string }[] };
-      for (const p of j.items ?? []) out.push({ id: p.id, kind: s.kind, name: p.name, lat: p.lat, lon: p.lon, x: 0, y: 0, info: p.info });
+      const j = await serviceJson<{ items?: Omit<Poi, "kind" | "x" | "y">[] }>(s.path);
+      for (const p of j.items ?? []) out.set(p.id, { ...p, kind: s.kind, x: 0, y: 0 });
     } catch (e) {
       console.warn("Catégorie indisponible :", s.path, e);
     }
   }));
-  return out;
+  return [...out.values()];
 }
 
 /** Prévision d'une station Vélhop (vélos) ou d'un parking relais (places libres) : maintenant, puis toutes les 30 min pendant 4 h */
@@ -290,15 +318,13 @@ export interface BikePoint { t: number; bikes: number; docks: number; empty: num
 export const FORECASTS: Record<string, { at: number; points?: BikePoint[]; failed?: boolean }> = {};
 const forecastLoading = new Set<string>();
 export function ensureForecast(id: string, done: () => void): void {
-  if (AUTONOMOUS) return;
+  if (!ONLINE_SERVICES || !navigator.onLine) return;
   const r = FORECASTS[id];
   if ((r && Date.now() - r.at < (r.failed ? 60_000 : 300_000)) || forecastLoading.has(id)) return;
   forecastLoading.add(id);
   const pr = id.startsWith("pr-");
-  fetch(url((pr ? "/poi/pr-forecast?id=" : "/poi/velhop-forecast?id=") + encodeURIComponent(id)))
-    .then(async r => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const j = (await r.json()) as { points: (BikePoint & { free: number; total: number; full: number })[] };
+  serviceJson<{ points: (BikePoint & { free: number; total: number; full: number })[] }>((pr ? "/poi/pr-forecast?id=" : "/poi/velhop-forecast?id=") + encodeURIComponent(id))
+    .then(j => {
       // parking relais : places libres à la place des vélos, « complet » à la place de « vide »
       FORECASTS[id] = { at: Date.now(), points: pr ? j.points.map(x => ({ t: x.t, bikes: x.free, docks: x.total - x.free, empty: x.full, sure: x.sure })) : j.points };
     })

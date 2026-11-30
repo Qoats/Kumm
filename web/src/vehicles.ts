@@ -3,9 +3,8 @@ import { AUTONOMOUS, localQuery } from "./local";
  * Trams et bus en circulation : position estimée par le serveur d'après les horaires temps réel (/api/vehicles),
  * puis animée ici seconde par seconde entre l'arrêt quitté et le suivant.
  */
-import { CONFIG } from "./config";
+import { CONFIG, CTS_RELAY_URL, serviceUrl, url } from "./config";
 import { isTram } from "./data";
-import { url } from "./config";
 
 export interface Vehicle {
   id: string;
@@ -45,17 +44,35 @@ export const VEHICLES = new Map<string, Vehicle>();
 /** écart entre l'horloge du serveur et celle du téléphone (ms) */
 let skew = 0;
 let lastFetch = 0, loading = false;
+let networkChanged = false;
 /** Positions du serveur : toutes les 20 s ; en mode autonome (calcul local sur les horaires), toutes les 30 s comme les passages */
 const REFRESH_MS = AUTONOMOUS ? 30_000 : 20_000;
 
 /** Heure « serveur » : les positions restent justes même si l'horloge du téléphone est décalée */
 export const serverNow = (): number => Date.now() + skew;
 
+type VehicleData = { now: number; vehicles?: Vehicle[] };
+async function localAndLiveVehicles(): Promise<VehicleData> {
+  const local = localQuery<VehicleData>("/api/vehicles");
+  if (!CTS_RELAY_URL || !navigator.onLine) return local;
+  const remote = fetch(serviceUrl("/api/cts/vehicles"), { signal: AbortSignal.timeout(3500), cache: "no-store" })
+    .then(r => r.ok ? r.json() as Promise<VehicleData> : null).catch(() => null);
+  const [planned, live] = await Promise.all([local, remote]);
+  return live?.vehicles?.length && navigator.onLine
+    ? { now: live.now, vehicles: [...live.vehicles, ...(planned.vehicles ?? []).filter(v => v.m === "ter")] }
+    : planned;
+}
+
+if (AUTONOMOUS && CTS_RELAY_URL) for (const event of ["offline", "online"]) {
+  window.addEventListener(event, () => { networkChanged = true; });
+}
+
 /** Recharge les positions si les dernières ont plus de 20 s ; rappelle onUpdate quand elles arrivent */
 export function refreshVehicles(onUpdate: () => void): void {
-  if (CONFIG.USE_MOCK || !CONFIG.SERVER_READY || loading || Date.now() - lastFetch < REFRESH_MS) return;
+  if (CONFIG.USE_MOCK || !CONFIG.SERVER_READY || loading || (!networkChanged && Date.now() - lastFetch < REFRESH_MS)) return;
   loading = true;
-  (AUTONOMOUS ? localQuery<{ now: number; vehicles?: Vehicle[] }>("/api/vehicles") : fetch(url("/api/vehicles")).then(r => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))))
+  networkChanged = false;
+  (AUTONOMOUS ? localAndLiveVehicles() : fetch(url("/api/vehicles")).then(r => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))))
     .then((j: { now: number; vehicles?: Vehicle[] }) => {
       skew = j.now - Date.now();
       keepContinuity(new Map(VEHICLES), j.vehicles ?? [], serverNow());

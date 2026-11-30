@@ -205,7 +205,7 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
     return {
       StopPointRef: s.id, StopName: s.name, Lines: [...s.lines],
       Location: { Latitude: s.lat, Longitude: s.lon },
-      Extension: { StopCode: s.id, LogicalStopCode: s.parent }
+      Extension: { StopCode: s.id, LogicalStopCode: s.parent, GtfsStopCode: s.code }
     };
   });
   if (!stops.length || !variants.size || !byStop.size) throw new Error("Flux CTS sans arrêts ni horaires exploitables");

@@ -9,7 +9,7 @@ services:
     environment:
       PORT: "3000"
       TRUST_PROXY: "1"          # Caddy transmet l'adresse réelle du visiteur
-      CORS_ORIGINS: "https://localhost,capacitor://localhost"   # l'application web (app.kumm.fr) appelle le serveur depuis la même adresse
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://app.kumm.fr,https://localhost,http://localhost,capacitor://localhost}"
     volumes:
       - kumm_state:/app/state     # abonnements aux alertes trafic : gardés entre deux mises à jour
       - ./secrets:/app/secrets:ro # clé Firebase (secrets/firebase.json) : jamais dans GitHub ni dans l'image

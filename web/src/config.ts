@@ -1,6 +1,6 @@
 import { AUTONOMOUS, localInit } from "./local";
 /** numéro affiché en bas de l'accueil : sert à vérifier quelle version tourne */
-export const VERSION = "0.54.3";
+export const VERSION = "0.54.4";
 
 /**
  * Adresse du serveur Kumm. Vide sur le web (même adresse que la page).
@@ -8,6 +8,10 @@ export const VERSION = "0.54.3";
  */
 export const API_BASE: string = (AUTONOMOUS ? "" : ((import.meta.env["VITE_API_BASE"] as string | undefined) ?? "")).replace(/\/+$/, "");
 export const url = (path: string): string => API_BASE + path;
+/** Adresse publique du relais, utilisée par Android et le site autonome. */
+export const CTS_RELAY_URL = ((import.meta.env["VITE_CTS_RELAY_URL"] as string | undefined) ?? "").trim().replace(/\/+$/, "");
+export const ONLINE_SERVICES = !AUTONOMOUS || Boolean(CTS_RELAY_URL);
+export const serviceUrl = (path: string): string => AUTONOMOUS ? CTS_RELAY_URL + path : url(path);
 
 export const CONFIG = {
   /** Aucun mode de démonstration dans les versions distribuées. */

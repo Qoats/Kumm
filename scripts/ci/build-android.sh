@@ -4,7 +4,10 @@ set -euo pipefail
 VERSION_CODE=$(( KUMM_ANDROID_VERSION_BASE + CI_PIPELINE_IID ))
 export VERSION_CODE
 case "$PROFILE" in
-  play) export VITE_PLAY_UPDATES=1 ;;
+  play)
+    export VITE_PLAY_UPDATES=1
+    export VITE_CTS_RELAY_URL="${VITE_CTS_RELAY_URL:-https://api.kumm.fr}"
+    ;;
   sideload) export VITE_SIDELOAD_UPDATES=1 ;;
   *) exit 2 ;;
 esac
@@ -13,7 +16,8 @@ npm ci
 npx cap add android
 
 trusted_manual=false
-if [[ "$CI_PIPELINE_SOURCE" == web && "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" && "$CI_COMMIT_REF_PROTECTED" == true ]]; then
+if [[ "$CI_PIPELINE_SOURCE" == web || ( "$CI_PIPELINE_SOURCE" == api && "$PROFILE" == play ) ]] &&
+  [[ "${CI_COMMIT_BRANCH:-}" == "$CI_DEFAULT_BRANCH" && "$CI_COMMIT_REF_PROTECTED" == true ]]; then
   trusted_manual=true
   if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
     node scripts/android/firebase-android.mjs

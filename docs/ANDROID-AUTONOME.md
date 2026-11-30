@@ -8,6 +8,7 @@ Version proposée : 0.54.0. Même application Capacitor, identifiant `fr.kumm.ap
 | --- | --- |
 | `/api/kumm-mode`, `/health` | Aucun appel ; capacités locales, aucune version minimale imposée |
 | `/api/gtfs/stops`, `/gtfs/lines`, `/gtfs/departures` | Moteur GTFS dans un worker, archive validée dans IndexedDB |
+| `/api/cts/departures` | Prochains passages des trams et bus via le relais configuré. Repli sur le GTFS local hors connexion ou si la CTS est indisponible |
 | `/api/trains`, `/ter-stations` | Flux SNCF officiel, uniquement points `StopPoint:OCETrain TER-…` ; destination et numéro distincts, aucun retard inventé |
 | `/api/line-route`, `/quay-lines`, `/quay-modes` | Parcours et modes calculés sur le GTFS |
 | `/geo/transit`, `/geo/stoptimes` | Calcul local des services actifs et correspondances ; horaires théoriques uniquement |
@@ -15,13 +16,14 @@ Version proposée : 0.54.0. Même application Capacitor, identifiant `fr.kumm.ap
 | `/geo/address` | Recherche locale dans le référentiel d’adresses de l’Eurométropole embarqué. En l’absence de résultat local, recours à l’IGN si Internet est disponible |
 | `/geo/walk`, `/geo/bike` | Graphe de rues embarqué pour l’Eurométropole, recours au routage OSM en ligne si nécessaire |
 | `/poi/pr`, `/poi/velhop` | P+R de référence existants ; informations statiques GBFS en direct puis conservées sur le téléphone |
-| `/api/vehicles` | Calculé sur le téléphone (`web/src/local-vehicles.ts`, dans le worker GTFS) : positions théoriques d’après les courses GTFS CTS et TER, tracés `data/shapes.json` et `data/rail.json`, attente aux terminus ; l’interface anime ensuite chaque véhicule (accélération, croisière, freinage). Aucun horaire ajouté, aucun appel réseau |
-| `/trip`, `/ride`, `/messages`, `/stats`, `/reports`, alertes et prévisions de disponibilité | Écrans, commandes et ressources conservés ; « Bientôt disponible », pas d’appel au serveur ou à SIRI |
+| `/api/cts/vehicles` | Positions des trams et bus estimées à partir de SIRI avec GTFS local en secours. Les trains TER restent calculés localement. |
+| `/api/messages`, `/api/stats`, disponibilités et prévisions | Infos trafic CTS, ponctualité mesurée, P+R et Vélhop disponibles avec le relais configuré. |
+| `/trip`, `/ride`, `/reports`, alertes | Services de suivi, de partage, de signalement et de notification indisponibles en mode autonome. |
 | `/geo/weather` | Aucune donnée météo en direct en mode autonome |
 | `/api/widget/*` | SQLite native, utilisable quand l’application est fermée ; fonctions temps réel indisponibles |
 | `/app/latest.json`, `/app/kumm.apk`, contrôle de version obligatoire | GitHub Releases stables, manifeste et APK de la même release ; report et refus possibles |
 
-Le serveur web existant reste disponible pour les installations web. Ses protections et tests de sécurité sont conservés. Il ne pilote pas Android. Les anciens exemples de données et les itinéraires de démonstration ont été retirés du client.
+Le serveur web existant reste disponible pour les installations web et peut relayer les prochains départs CTS. La [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-gitlab-pages) est commune à Android et GitLab Pages.
 
 ## Sources et conservation
 
@@ -34,7 +36,7 @@ Le serveur web existant reste disponible pour les installations web. Ses protect
 
 `GtfsJob` demande à Android une vérification toutes les 20 minutes quand Internet est disponible. Android peut différer une tâche en arrière-plan. En premier plan, l’application vérifie aussi à la reprise et à la validation d’un nouveau réseau. Le dernier contrôle réussi est conservé par source. Un changement de réseau avant 20 minutes ne déclenche donc aucun téléchargement. Les archives actuelles restent consultables pendant le téléchargement et la préparation de leurs remplaçantes. Le bouton « Réessayer » apparaît en cas d’indisponibilité des horaires CTS.
 
-`local-worker.ts` conserve une copie validée dans IndexedDB : lecture locale au démarrage, parsing hors du fil d’interface, transaction de remplacement seulement après validation. Une archive corrompue ne remplace pas les horaires exploitables. La période de validité est calculée sur les calendriers et les exceptions ; l’interface affiche la dernière synchronisation et un avertissement si les données sont périmées. Il n’existe aucun retour vers des horaires fictifs ou vers le VPS.
+`local-worker.ts` conserve une copie validée dans IndexedDB : lecture locale au démarrage, parsing hors du fil d’interface, transaction de remplacement seulement après validation. Une archive corrompue ne remplace pas les horaires exploitables. La période de validité est calculée sur les calendriers et les exceptions ; l’interface affiche la dernière synchronisation et un avertissement si les données sont périmées.
 
 Les jours GTFS utilisent Europe/Paris et « midi moins douze heures », y compris aux changements d’heure. `calendar_dates` prévaut sur `calendar`. Les horaires au-delà de 24 h sont recherchés dans les journées de service précédentes. Les montées et descentes interdites sont prises en compte par le moteur local.
 
@@ -46,7 +48,7 @@ Le calcul recherche les services GTFS actifs, les accès à pied, les correspond
 
 Le réglage d’accessibilité reste présent. Le calcul local refuse explicitement une garantie d’accessibilité qu’il ne peut pas établir avec les seuls GTFS : il faut un graphe piéton accessible et les restrictions correspondantes pour retrouver cette capacité hors ligne. Cette limite doit être résolue ou acceptée avant de considérer la parité fonctionnelle complète avec l’ancien calculateur.
 
-La réactivation future du temps réel exige les autorisations fournisseur, une intégration distincte et des tests. `KummFeatures.REALTIME` bloque aussi les anciens services Android ; le mode distant du serveur ne peut pas la réactiver.
+Les prochains passages CTS utilisent le relais lorsqu’il est configuré. `KummFeatures.REALTIME` reste désactivé pour les anciens services natifs Android.
 
 ## Distribution
 

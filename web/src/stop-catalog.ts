@@ -23,15 +23,17 @@ function logicalCode(s: AnnotatedStopPoint): string {
 const caps = (t: string): number => (t.match(/\p{Lu}/gu) ?? []).length;
 
 export function groupStops(j: SiriStopPoints, ter: TerStation[]): Stop[] {
-  interface Group { id: string; name: string; codes: Set<string>; quays: string[]; pos: { code: string; lat: number; lon: number }[]; lat: number; lon: number; n: number; lines: Set<string> }
+  interface Group { id: string; name: string; codes: Set<string>; quays: string[]; ctsRefs: Set<string>; pos: { code: string; lat: number; lon: number }[]; lat: number; lon: number; n: number; lines: Set<string> }
   const by: Record<string, Group> = {};
   for (const s of j.StopPointsDelivery.AnnotatedStopPointRef ?? []) {
     if (!s.Location) continue;
     // « Gare Centrale » et « Gare centrale » : un seul arrêt (la CTS écrit parfois le même nom de deux façons)
-    const g = (by[stopKey(s.StopName)] ??= { id: s.StopPointRef, name: s.StopName, codes: new Set(), quays: [], pos: [], lat: 0, lon: 0, n: 0, lines: new Set() });
+    const g = (by[stopKey(s.StopName)] ??= { id: s.StopPointRef, name: s.StopName, codes: new Set(), quays: [], ctsRefs: new Set(), pos: [], lat: 0, lon: 0, n: 0, lines: new Set() });
     if (caps(s.StopName) > caps(g.name)) g.name = s.StopName;
     g.codes.add(logicalCode(s));
     g.quays.push(s.StopPointRef);
+    const ctsRef = s.Extension?.GtfsStopCode;
+    if (ctsRef) g.ctsRefs.add(ctsRef);
     if (s.Extension?.StopCode) g.pos.push({ code: s.Extension.StopCode, lat: Number(s.Location.Latitude), lon: Number(s.Location.Longitude) });
     g.lat += Number(s.Location.Latitude);
     g.lon += Number(s.Location.Longitude);
@@ -42,7 +44,7 @@ export function groupStops(j: SiriStopPoints, ter: TerStation[]): Stop[] {
     }
   }
   const stops: Stop[] = Object.values(by).map(g => ({
-    id: g.id, name: g.name, refs: [...g.codes, ...g.quays], lat: g.lat / g.n, lon: g.lon / g.n, x: 0, y: 0, lines: [...g.lines], quays: g.pos
+    id: g.id, name: g.name, refs: [...g.codes, ...g.quays], ctsRefs: [...g.ctsRefs], lat: g.lat / g.n, lon: g.lon / g.n, x: 0, y: 0, lines: [...g.lines], quays: g.pos
   }));
   // gares TER (Eurométropole, ligne de Paris, Grand Est) ; Strasbourg-Ville est rattachée à Gare Centrale (une seule fiche : trams, bus et trains)
   for (const t of ter) {
