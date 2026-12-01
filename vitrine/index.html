@@ -72,12 +72,6 @@ figcaption{text-align:center;font-size:15px;color:var(--mute);margin-top:14px}
 .list li:last-child{border:0}
 .list b{display:block}
 .list span{color:var(--mute);font-size:16px}
-details{background:var(--card);border-radius:16px;padding:0 22px;margin-bottom:10px}
-summary{cursor:pointer;font-weight:700;padding:18px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--brick-ink);font-size:24px;line-height:1}
-details[open] summary::after{content:"–"}
-details p{color:var(--soft);padding-bottom:18px;max-width:42em}
 .maker{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:28px}
 .maker img{width:170px;height:auto;padding:8px 10px;background:#201714;border-radius:12px;display:block}
 .maker p{margin:0;font-size:15px;color:var(--soft)}
@@ -101,7 +95,7 @@ footer p+p{margin-top:8px}
 <body>
 <header class="top"><div class="w">
   <a class="logo" href="/"><img src="/logo.svg" alt="">Kumm</a>
-  <nav><a class="opt" href="#fonctions">Fonctions</a><a class="opt" href="#faq">Questions</a><a class="btn" href="https://app.kumm.fr">Ouvrir l’appli</a></nav>
+  <nav><a class="opt" href="#fonctions">Fonctions</a><a href="/faq.html">FAQ</a><a class="btn" href="https://app.kumm.fr">Ouvrir l’appli</a></nav>
 </div></header>
 
 <section class="hero"><div class="w">
@@ -172,16 +166,6 @@ footer p+p{margin-top:8px}
   </ul>
 </section>
 
-<section class="band w" id="faq">
-  <h2>Questions fréquentes</h2>
-  <p class="sub">&nbsp;</p>
-  <details><summary>Kumm est-il gratuit ?</summary><p>Oui, entièrement : pas de publicité, pas d’achat dans l’application, pas de compte.</p></details>
-  <details><summary>Les horaires sont-ils en temps réel ?</summary><p>Non. Kumm affiche les horaires théoriques officiels. Les retards, les suppressions et les perturbations ne sont pas connus de l’appli pour l’instant ; la position des véhicules sur la carte est une estimation d’après leurs horaires.</p></details>
-  <details><summary>Ça marche sans Internet ?</summary><p>Oui. Les horaires sont enregistrés sur l’appareil. L’application Android intègre les horaires CTS, la carte et la recherche d’adresses dans l’Eurométropole. Une connexion reste nécessaire pour actualiser les données et accéder aux services en ligne.</p></details>
-  <details><summary>Où l’installer ?</summary><p>Sur Android, un APK est disponible depuis <a href="https://gitlab.com/qoats-groupe/kumm/-/releases/permalink/latest">GitLab</a>. Sur iPhone et sur ordinateur, l’application web est accessible sur <a href="https://app.kumm.fr">app.kumm.fr</a>. Sur iPhone, l’ajout à l’écran d’accueil se fait via le menu Partager.</p></details>
-  <details><summary>Kumm est-il l’appli officielle de la CTS ?</summary><p>Non. C’est un projet indépendant, ni édité ni approuvé par la CTS ni par l’Eurométropole de Strasbourg. Les titres de transport sont disponibles dans l’application de la CTS.</p></details>
-  <details><summary>Une question, un problème ?</summary><p>Écris à <a href="mailto:contact@qoats.org">contact@qoats.org</a>.</p></details>
-</section>
 </main>
 
 <footer><div class="w">
@@ -191,7 +175,7 @@ footer p+p{margin-top:8px}
   </div>
   <p>Kumm est un projet indépendant, ni édité ni approuvé par la CTS ni par l’Eurométropole de Strasbourg.</p>
   <p>Horaires : données ouvertes de la CTS / Eurométropole de Strasbourg (Licence Ouverte 2.0) et de la SNCF (ODbL), via transport.data.gouv.fr. Adresses : Base Adresse Nationale. Cartes © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>.</p>
-  <p><a href="/mentions-legales.html">Mentions légales</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="https://gitlab.com/qoats-groupe/kumm">Code source</a></p>
+  <p id="faq"><a href="/faq.html">FAQ</a> · <a href="/mentions-legales.html">Mentions légales</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="https://gitlab.com/qoats-groupe/kumm">Code source</a></p>
 </div></footer>
 </body>
 </html>
