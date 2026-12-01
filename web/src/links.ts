@@ -12,7 +12,7 @@ export const CTS_OBJETS_TROUVES = "https://troov.com/compagnie-des-transports-st
 export const CTS_FAQ = "https://www.cts-strasbourg.eu/fr/faq/generalites/";
 export const CTS_CONTACT = "https://www.cts-strasbourg.eu/fr/contact/nous-contacter/";
 /** Contact de Kumm (mentions légales) */
-export const KUMM_CONTACT = "support@axim.ch";
+export const KUMM_CONTACT = "contact@qoats.org";
 
 export const isIOS = (): boolean => /iPad|iPhone|iPod/.test(navigator.userAgent);
 
