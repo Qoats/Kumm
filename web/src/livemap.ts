@@ -6,6 +6,7 @@ import { KINDS } from "./kinds";
 import type { Layer } from "./kinds";
 import { markerIcon } from "./markers";
 import { makeBaseLayer, usesTouchMap, wantsDarkMap } from "./tiles";
+import { RetroIsland, islandBounds, onIsland } from "./retro-island";
 import { AUTONOMOUS, LOCAL_STATUS } from "./local";
 import { STOP_LAYERS, STOP_SOURCE, stopFeatures, stopFilters } from "./map-stops";
 import { POIS, S, STOPS, USER, render, stopById, toast } from "./store";
@@ -35,6 +36,8 @@ let watcher: ResizeObserver | null = null;
 
 let base: L.Layer | null = null;
 let baseDark: boolean | null = null;
+let island: RetroIsland | null = null;
+let baseRetro: boolean | null = null;
 let vectorStops: VectorMap | null = null;
 let vectorDataDirty = true, vectorFilterKey = "";
 let pendingStop: { id: string; name: string } | undefined;
@@ -43,15 +46,23 @@ let tileErrors = 0, tilesLoaded = false, note: HTMLDivElement | null = null;
 /** Fond de carte clair ou sombre selon le thème ; le remplace à chaud si le thème change */
 function useBaseLayer(m: L.Map): void {
   const dark = wantsDarkMap();
-  if (base && baseDark === dark) return;
+  const retro = S.prefs.retroMap;
+  if (base && baseDark === dark && baseRetro === retro) return;
+  m.getContainer().classList.toggle("retro-map", retro);
+  m.getContainer().classList.toggle("retro-night", dark);
+  if (retro) {
+    island ??= new RetroIsland();
+    if (!m.hasLayer(island)) island.addTo(m);
+  } else island?.remove();
   if (base) m.removeLayer(base);
   vectorStops = null; lastKey = "";
   base = makeBaseLayer(dark, vector => {
     vectorStops = vector;
     vectorDataDirty = true; vectorFilterKey = ""; lastKey = "";
     if (S.tab === "nearby") render();
-  });
+  }, retro);
   baseDark = dark;
+  baseRetro = retro;
   tileErrors = 0; tilesLoaded = false;
   base.on("tileload", () => { tilesLoaded = true; note?.remove(); note = null; });
   base.on("tileerror", () => {
@@ -120,7 +131,7 @@ function create(): void {
   });
   map.on("moveend", sync);
   map.on("click", e => {
-    if (!vectorStops) return;
+    if (!vectorStops || (baseRetro && !onIsland(e.latlng.lat, e.latlng.lng))) return;
     const pt = vectorStops.project([e.latlng.lng, e.latlng.lat]);
     const hit = vectorStops.queryRenderedFeatures([[pt.x - 5, pt.y - 5], [pt.x + 5, pt.y + 5]], { layers: STOP_LAYERS })[0];
     if (hit) openVectorStop({ id: String(hit.properties.id), name: String(hit.properties.name) });
@@ -183,6 +194,7 @@ function sync(): void {
   const cellSize = mode !== "icons" && usesTouchMap() ? (mode === "far" ? 24 : 16) : 0;
   const cells = new Map<string, { id: string; priority: number }>();
   const place = (id: string, lat: number, lon: number, kind: Layer, title: string, open: () => void, priority: number): void => {
+    if (baseRetro && !onIsland(lat, lon)) return;
     if (cellSize) {
       const pt = currentMap.project([lat, lon], z);
       const key = `${Math.floor(pt.x / cellSize)},${Math.floor(pt.y / cellSize)}`;
@@ -227,6 +239,7 @@ export function mountLiveMap(slot: HTMLElement): void {
   useBaseLayer(m);
   slot.appendChild(h);
   m.invalidateSize();
+  if (baseRetro) island?.refresh(m);
   // la taille de la zone peut encore changer après l'affichage (mise en page, rotation de l'écran…)
   if (typeof ResizeObserver !== "undefined") {
     watcher?.disconnect();
@@ -327,7 +340,7 @@ function syncVehicles(): void {
     if (trainsOnly && k !== "ter") continue;
     if (!S.layers[k] || (S.filter !== "all" && S.filter !== k)) continue;
     const raw = vehiclePos(v, now);
-    if (!b.contains(raw)) continue;
+    if (!b.contains(raw) || (baseRetro && v.id !== S.follow?.id && !onIsland(raw[0], raw[1]))) continue;
     const h = Math.round(vehicleHeading(v, now));
     const p = gap ? besideStops(map, v, raw, h, gap, clearance, now) : raw;
     seen.add(v.id);
@@ -372,6 +385,15 @@ export function startFollow(id: string): void {
 function aboveSheet(m: L.Map, ll: L.LatLng): L.LatLng {
   const sheet = document.querySelector<HTMLElement>(".sheet")?.offsetHeight ?? 0;
   return m.containerPointToLatLng(m.latLngToContainerPoint(ll).add([0, sheet / 2]));
+}
+
+export function showIsland(): void {
+  if (!map) return;
+  S.follow = null;
+  S.sheet = 0;
+  render();
+  map.fitBounds(islandBounds, { paddingTopLeft: [28, 132], paddingBottomRight: [58, 135], maxZoom: 13, animate: false });
+  island?.refresh(map);
 }
 
 /**

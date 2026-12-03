@@ -77,7 +77,7 @@ function hasWebGL(): boolean {
 class OfflineBase extends L.Layer {
   private inner: L.Layer | null = null;
   private map: L.Map | null = null;
-  constructor(private dark: boolean, private stopsReady?: (map: VectorMap) => void) { super(); }
+  constructor(private dark: boolean, private stopsReady?: (map: VectorMap) => void, private retro = false) { super(); }
   override onAdd(map: L.Map): this {
     this.map = map;
     void this.attach(map);
@@ -88,7 +88,7 @@ class OfflineBase extends L.Layer {
       if (!hasWebGL()) throw new Error("WebGL indisponible");
       const mobile = usesTouchMap();
       const [, plugin, style, points] = await Promise.all([
-        loadMapLibre(), import("@maplibre/maplibre-gl-leaflet"), offlineStyle(this.dark, mobile),
+        loadMapLibre(), import("@maplibre/maplibre-gl-leaflet"), offlineStyle(this.dark, mobile, this.retro),
         this.stopsReady && Promise.all([stopImages(), bundledStopFeatures()])
       ]);
       if (this.map !== map) return;   // retirée de la carte pendant le chargement
@@ -122,8 +122,8 @@ class OfflineBase extends L.Layer {
   }
 }
 
-export function makeBaseLayer(dark = wantsDarkMap(), stopsReady?: (map: VectorMap) => void): L.Layer {
-  return AUTONOMOUS ? new OfflineBase(dark, stopsReady) : onlineBase(dark);
+export function makeBaseLayer(dark = wantsDarkMap(), stopsReady?: (map: VectorMap) => void, retro = false): L.Layer {
+  return AUTONOMOUS ? new OfflineBase(dark, stopsReady, retro) : onlineBase(dark);
 }
 
 // François SIROUX

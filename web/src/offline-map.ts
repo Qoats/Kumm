@@ -69,7 +69,7 @@ const STREET_DETAILS = new Set([
 ]);
 
 /** Style clair (« liberty ») ou sombre d'OpenFreeMap, branché sur les tuiles, icônes et polices livrées avec l'appli */
-export async function offlineStyle(dark: boolean, mobile = false): Promise<MapLibre.StyleSpecification> {
+export async function offlineStyle(dark: boolean, mobile = false, retro = false): Promise<MapLibre.StyleSpecification> {
   const r = await fetch(`/offline/map/style-${dark ? "dark" : "liberty"}.json`);
   if (!r.ok) throw new Error("style de carte indisponible");
   const style: MapLibre.StyleSpecification = JSON.parse((await r.text()).replaceAll("__ORIGIN__", location.origin));
@@ -77,6 +77,17 @@ export async function offlineStyle(dark: boolean, mobile = false): Promise<MapLi
     for (const layer of style.layers) {
       // Le pont Leaflet transmet à MapLibre un niveau de zoom inférieur d'une unité.
       if (STREET_DETAILS.has(layer.id)) layer.minzoom = Math.max(layer.minzoom ?? 0, 14);
+    }
+  }
+  if (retro) {
+    const [ground, grass, forest, building, water] = dark
+      ? ["#314c3b", "#39634b", "#305b44", "#6e7660", "#29616d"]
+      : ["#e6dcaa", "#a9cf7d", "#8cb575", "#d0b77f", "#69b9c9"];
+    const fills: Record<string, string> = { water, building, landcover_wood: forest, park: grass,
+      landuse_park: grass, landcover_grass: grass, landuse_pitch: grass };
+    for (const layer of style.layers) {
+      if (layer.type === "background") layer.paint = { ...layer.paint, "background-color": ground };
+      if (layer.type === "fill" && fills[layer.id]) layer.paint = { ...layer.paint, "fill-color": fills[layer.id] };
     }
   }
   return style;

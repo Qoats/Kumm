@@ -146,6 +146,20 @@ button.go>svg{flex:none}
 .lyr.nodata{opacity:.4;box-shadow:var(--sh)}
 #livemap-slot{position:absolute;inset:0}
 #livemap{position:absolute;inset:0;z-index:0}
+.leaflet-retro-island-pane{z-index:350;pointer-events:none}
+.retro-island{position:absolute;left:0;top:0;pointer-events:none;--sea:#307c9e;--wave:#276b8f;--crest:#88d4d0;--coast:#46a3b2;--shallows:#7bcec1;--sand:#f5db8c}
+.retro-night .retro-island{--sea:#1b4162;--wave:#133755;--crest:#548fa0;--coast:#275d76;--shallows:#407f83;--sand:#d2af72}
+.retro-sea{fill:var(--sea)}
+.retro-wave-shadow{fill:var(--wave)}
+.retro-wave-crest{fill:var(--crest)}
+.retro-glints{opacity:.55}
+.retro-wave{animation:retro-swell 2.4s steps(4,end) infinite alternate;shape-rendering:crispEdges}
+.retro-shore-deep{stroke:var(--coast);stroke-width:30}
+.retro-shore-shallow{stroke:var(--shallows);stroke-width:17}
+.retro-shore-sand{stroke:var(--sand);stroke-width:7}
+.retro-map .leaflet-tile{filter:sepia(.14) saturate(1.3)}
+@keyframes retro-swell{from{transform:translate(-3px,1px)}to{transform:translate(5px,-1px)}}
+@media (prefers-reduced-motion:reduce){.retro-wave{animation:none}}
 .leaflet-container{background:var(--map)!important;font-family:var(--font)}
 .lm-icon{background:none!important;border:0!important}
 .me-dot{width:22px;height:22px;border-radius:50%;background:#4A90E2;border:3px solid #fff;box-shadow:0 0 0 6px rgba(74,144,226,.25),0 1px 4px rgba(0,0,0,.4)}

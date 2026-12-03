@@ -1,3 +1,4 @@
-## Kumm 0.54.5
+## Kumm 0.54.6
 
-- Correction de l’affichage des gares et des trains TER dans la carte et la recherche. Kumm se limite aux TER du Grand Est et aux liaisons suivies, dont Paris-Est–Strasbourg.
+- La carte rétro transforme l’Eurométropole de Strasbourg en île, avec des vagues animées. L’affichage classique est disponible dans les réglages d’apparence.
+- Les horaires se chargent en arrière-plan.

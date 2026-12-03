@@ -66,7 +66,7 @@ import { startNav } from "./nav";
 import { refreshVehicles } from "./vehicles";
 import { hideSplash } from "./splash";
 import { configureWidget, initWidgets, stopConfig, syncWidgets } from "./widgets";
-import { followFromSearch, showOnMap, mountLiveMap, recenter, refreshMarkers, zoomBy } from "./livemap";
+import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, zoomBy } from "./livemap";
 import { CAN_UPDATE, PLAY_URL, checkUpdate, installUpdate, updateView } from "./update";
 import { forgetScroll, restoreScroll, saveScroll } from "./scroll";
 import { stopJourney } from "./journey";
@@ -127,7 +127,7 @@ function draw(): void {
     (S.arrPick ? arrivalPicker(S.arrPick) : "") +
     (S.journey ? "" : rideBanner()) +
     (S.toast ? `<div class="toast">${esc(S.toast)}</div>` : "") +
-    (AUTONOMOUS && !LOCAL_STATUS.cts && (LOCAL_STATE.phase === "error" || (STATIC_SITE && LOCAL_STATE.phase === "loading")) ? localLoadBar() : "") +
+    (AUTONOMOUS && !LOCAL_STATUS.cts && LOCAL_STATE.phase === "error" ? localLoadError() : "") +
     (AUTONOMOUS && Object.values(LOCAL_STATUS).some(s => s.expired) ? `<div class="offbar">Données horaires périmées</div>` : !NATIVE && (OFFLINE.on || !navigator.onLine) ? `<div class="offbar">${ic("clock", 'width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"')}Hors connexion${OFFLINE.at ? ` · horaires de ${hm(OFFLINE.at)}` : ""}</div>` : "");
 
   if (act) {
@@ -299,7 +299,7 @@ async function loadDepsNow(): Promise<void> {
 }
 
 /* ============ ÉVÉNEMENTS ============ */
-const CLICKABLE = "[data-tab],[data-act],[data-line],[data-ldir],[data-stop],[data-f],[data-fav],[data-mb],[data-sg],[data-nav],[data-layer],[data-poi],[data-poitrip],[data-bikenav],[data-mode],[data-smode],[data-dirk],[data-onb],[data-upd],[data-ride],[data-sel],[data-alerts],[data-aline],[data-wk],[data-wq],[data-goto],[data-follow],[data-jstop],[data-wpick],[data-accent-pick],[data-ui-pick],[data-theme-pick],[data-darkmap],[data-bikest],[data-place],[data-pset],[data-arr],[data-arrlead],[data-arrat],[data-rep]";
+const CLICKABLE = "[data-tab],[data-act],[data-line],[data-ldir],[data-stop],[data-f],[data-fav],[data-mb],[data-sg],[data-nav],[data-layer],[data-poi],[data-poitrip],[data-bikenav],[data-mode],[data-smode],[data-dirk],[data-onb],[data-upd],[data-ride],[data-sel],[data-alerts],[data-aline],[data-wk],[data-wq],[data-goto],[data-follow],[data-jstop],[data-wpick],[data-accent-pick],[data-ui-pick],[data-theme-pick],[data-darkmap],[data-retromap],[data-bikest],[data-place],[data-pset],[data-arr],[data-arrlead],[data-arrat],[data-rep]";
 
 app.addEventListener("click", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(CLICKABLE);
@@ -425,11 +425,12 @@ app.addEventListener("click", e => {
     return;
   }
   if (d.stepfree) { S.prefs.stepFree = !S.prefs.stepFree; savePrefs(S.prefs); render(); return; }
-  if (d.themePick || d.accentPick || d.uiPick || d.darkmap) {
+  if (d.themePick || d.accentPick || d.uiPick || d.darkmap || d.retromap) {
     if (d.themePick) S.prefs.theme = d.themePick as Theme;
     if (d.uiPick) S.prefs.ui = d.uiPick as Ui;
     if (d.accentPick) S.prefs.accent = d.accentPick as Accent;
     if (d.darkmap) S.prefs.darkMap = !S.prefs.darkMap;
+    if (d.retromap) S.prefs.retroMap = !S.prefs.retroMap;
     savePrefs(S.prefs); applyTheme(S.prefs); render(); return;
   }
   if (d.layer) {
@@ -462,6 +463,7 @@ app.addEventListener("click", e => {
     case "locate": void locateFromButton(); return;
     case "zoomIn": zoomBy(1); return;
     case "zoomOut": zoomBy(-1); return;
+    case "mapIsland": showIsland(); return;
     case "account": S.overlay = { k: "account" }; break;
     case "help": S.overlay = { k: "help" }; break;
     case "mapParkings": showOnMap(["pr"]); return;
@@ -1079,12 +1081,9 @@ render();
 void hideSplash().then(locateIfAllowed);
 void initWidgets();   // l'application est affichée sous l'animation de lancement : elle peut s'effacer
 
-/** Progression sur le site web ou cause d'un échec CTS avec « Réessayer ». */
-function localLoadBar(): string {
-  const err = LOCAL_STATE.phase === "error";
-  const text = err ? `Horaires indisponibles : ${esc(LOCAL_STATE.error ?? "erreur inconnue")}`
-    : "Chargement des horaires officiels…";
-  return `<div class="offbar" style="left:12px;right:12px;transform:none;display:block;white-space:normal;line-height:1.4;border-radius:14px;text-align:center">${text}${err ? ` <button class="pill" data-act="syncGtfs" style="margin-left:6px">Réessayer</button>` : ""}</div>`;
+function localLoadError(): string {
+  const reason = esc(LOCAL_STATE.error ?? "erreur inconnue");
+  return `<div class="offbar" style="left:12px;right:12px;transform:none;display:block;white-space:normal;line-height:1.4;border-radius:14px;text-align:center">Horaires indisponibles : ${reason} <button class="pill" data-act="syncGtfs" style="margin-left:6px">Réessayer</button></div>`;
 }
 
 async function refreshLocal(): Promise<void> {

@@ -348,12 +348,12 @@ export function screenNearby(): string {
   const h = S.sheet === 2 ? "calc(100% - 132px - var(--safe-top))" : `calc(${S.sheet === 0 ? "64px" : "42%"} + var(--navh, 0px))`;
   const counts = layerCounts();
   const chips = LAYERS.filter(k => !STATIC_SITE || ONLINE_SERVICES || k !== "velhop").map(k => `<button class="lyr ${S.layers[k] ? "on" : ""} ${!CONFIG.USE_MOCK && !counts[k] ? "nodata" : ""}" data-layer="${k}" aria-pressed="${S.layers[k]}">${markerIcon(k, 24)}<span>${KINDS[k].label}</span></button>`).join("");
-  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:calc(${h} + 4px)">© OpenStreetMap, OpenMapTiles</span>`;
+  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:calc(${h} + 4px)">© OpenStreetMap, OpenMapTiles${S.prefs.retroMap ? " · API Géo" : ""}</span>`;
   return `<div class="map">
     ${background}
     <button class="msearch" data-tab="search">${ic("search")}<span>Choisir une destination</span></button>
     <div class="layers">${chips}</div>
-    <div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button></div>
+    <div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button>${S.prefs.retroMap ? `<button data-act="mapIsland" aria-label="Voir l’île entière">${ic("map", 'stroke="currentColor"')}</button>` : ""}</div>
     ${CONFIG.USE_MOCK ? "" : `<div class="tools zoom"><button data-act="zoomIn" aria-label="Zoomer">${ic("plus", 'stroke="currentColor"')}</button><button data-act="zoomOut" aria-label="Dézoomer">${ic("minus", 'stroke="currentColor"')}</button></div>`}</div>
     <div class="sheet${S.sheet === 0 ? " min" : ""}" style="height:${h}">
       <button class="grab" data-act="sheet" aria-label="${S.sheet === 0 ? "Afficher les passages" : "Réduire"}">${ic(S.sheet === 0 ? "up" : "down")}</button>
@@ -1192,6 +1192,7 @@ export function overlayLook(): string {
         <div class="accent-row">${accents}</div>
       </div>
       <button class="row-switch" data-darkmap="1" role="switch" aria-checked="${p.darkMap}"><span>Carte sombre avec les thèmes sombres</span><span class="switch ${p.darkMap ? "on" : ""}"></span></button>
+      <button class="row-switch" data-retromap="1" role="switch" aria-checked="${p.retroMap}"><span>Carte rétro</span><span class="switch ${p.retroMap ? "on" : ""}"></span></button>
     </section>
   </div></main></div>`;
 }

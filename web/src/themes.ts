@@ -4,8 +4,8 @@ export type Accent = "green" | "teal" | "blue" | "purple" | "red";
 /** Forme de l'interface : arrondis, ombres, densité, en-têtes (voir style.css, data-ui) */
 export type Ui = "elsass" | "ios" | "papier" | "kumm" | "epure" | "bulles" | "compact";
 
-export interface Prefs { theme: Theme; accent: Accent; ui: Ui; darkMap: boolean; /** itinéraires sans escaliers (ascenseurs, rampes) */ stepFree?: boolean; v?: number }
-export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsass", darkMap: true };
+export interface Prefs { theme: Theme; accent: Accent; ui: Ui; darkMap: boolean; retroMap: boolean; /** itinéraires sans escaliers (ascenseurs, rampes) */ stepFree?: boolean; v?: number }
+export const DEFAULT_PREFS: Prefs = { theme: "auto", accent: "green", ui: "elsass", darkMap: true, retroMap: true };
 
 export const THEMES: { id: Theme; label: string }[] = [
   { id: "auto", label: "Automatique" },
@@ -53,7 +53,8 @@ export function loadPrefs(): Prefs {
       accent: ACCENTS.some(a => a.id === p.accent) ? (p.accent as Accent) : DEFAULT_PREFS.accent,
       // réglages d'avant la forme « Alsace » (v < 5) : on passe une fois à la nouvelle interface, le reste est gardé
       ui: (p.v ?? 0) >= 5 && UIS.some(u => u.id === p.ui) ? (p.ui as Ui) : DEFAULT_PREFS.ui,
-      darkMap: (p.v ?? 0) >= 2 && typeof p.darkMap === "boolean" ? p.darkMap : DEFAULT_PREFS.darkMap
+      darkMap: (p.v ?? 0) >= 2 && typeof p.darkMap === "boolean" ? p.darkMap : DEFAULT_PREFS.darkMap,
+      retroMap: typeof p.retroMap === "boolean" ? p.retroMap : DEFAULT_PREFS.retroMap
     };
   } catch { return { ...DEFAULT_PREFS }; }
 }
