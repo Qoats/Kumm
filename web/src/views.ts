@@ -19,7 +19,7 @@ import type { PlaceKey } from "./store";
 import { commuteTo } from "./commute";
 import { HOUSES, TOWN } from "./illus";
 import { rainText, weather } from "./weather";
-import { FORECASTS, LINE_ROUTES, REPORTS, STATS, debug, ensureStats, nextDepartures, quayOf } from "./api";
+import { FORECASTS, LINE_ROUTES, REPORTS, STATS, debug, ensureStats, lastCtsDepartureUpdate, nextDepartures, quayOf } from "./api";
 import type { LineRoute, LineStats, NetStats, Punct } from "./api";
 import { stopKey } from "./network";
 import { fmtDist, fmtDur, haversine, walkMin } from "./geo";
@@ -43,12 +43,6 @@ const chipAlert = (l: string): string =>
 const live = '<span class="live"></span>';
 const liveDeparture = (d: Departure, t: number): boolean => AUTONOMOUS ? d.liveTimes?.includes(t) === true : CONFIG.CTS_REALTIME;
 const CTS_UPDATED = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
-function departureSource(hasLive: boolean, departures: { d: Departure }[] = []): string {
-  if (!hasLive) return "Horaires théoriques · CTS / SNCF";
-  const updated = departures.reduce((latest, { d }) => Math.max(latest, d.ctsUpdatedAt ?? 0), 0);
-  return "Temps réel CTS lorsque signalé" + (updated ? ` · Mis à jour le ${CTS_UPDATED.format(updated)}` : "");
-}
-const departureSourceLabel = (hasLive: boolean, departures: { d: Departure }[]): string => `<small class="src">${departureSource(hasLive, departures)}</small>`;
 /** Ordre des lignes : trams (A à F), lignes G et H, lignes à lettre et numéro (C1, L1…), puis bus par numéro */
 const lineOrder = (l: string): string =>
   /^[A-F]$/.test(l) ? "0" + l : /^[GH]$/.test(l) ? "1" + l : /^[A-Z]+\d+$/.test(l) ? "2" + l.replace(/\d+/, d => d.padStart(4, "0")) : /^\d+$/.test(l) ? "3" + l.padStart(4, "0") : "4" + l;
@@ -292,7 +286,7 @@ export function favRows(list: StopDeparture[]): string {
   const rows = list.flatMap(({ d }) => d.times.filter(t => t > now - 30000).slice(0, 1).map(t => ({ d, t })))
     .sort((a, b) => a.t - b.t).slice(0, 3);
   if (!rows.length) return '<p class="none">Aucun passage prévu</p>';
-  return departureSourceLabel(rows.some(({ d, t }) => liveDeparture(d, t)), rows) + rows.map(({ d, t }) => {
+  return rows.map(({ d, t }) => {
     const m = mins(t);
     const realtime = liveDeparture(d, t);
     const atPlatform = m < 1 && realtime;
@@ -421,7 +415,7 @@ export function overlayVehicle(id: string): string {
     ${v.x ? `<div class="fstall"><b>Immobilisé depuis ${Math.max(1, Math.round((serverNow() - v.x) / 60000))} min</b><small>La CTS repousse sans cesse son arrivée au prochain arrêt : panne, accident ou bouchon. Position estimée au moment où il s’est arrêté.</small></div>` : v.u && v.rt ? approxNote(v.u, v.m) : ""}
     ${wait !== null ? `<div class="box vwait"><b>Au terminus</b><span>Départ ${wait < 1 ? "imminent" : `dans ${wait} min`}</span></div>` : ""}
     ${v.n ? `<div class="vno" data-hold="copy:${esc(v.n)}">Trajet <b>${esc(v.n)}</b><small>${v.m === "ter" ? "TER d’Alsace (Elsàss en alsacien) et numéro du train." : "Terminus de départ, ligne, date et heure de départ prévue."}</small></div>` : ""}
-    <small class="src" style="display:block;margin-bottom:14px">Position estimée d'après les horaires ${v.rt ? "en temps réel" : "théoriques (pas de suivi en direct pour ce véhicule)"} ${v.m === "ter" ? "de la SNCF" : "de la CTS"} : ce n'est pas un GPS.</small>
+    <small class="src" style="display:block;margin-bottom:14px">Position estimée à partir des horaires.</small>
     ${messagesFor(v.line).map(m => `<button class="box" data-act="msgs" style="display:flex;gap:10px;align-items:center;margin-bottom:10px;text-align:left${m.channel === "disruption" ? ";border-color:#E8402F" : ""}"><span class="warn">!</span><span style="flex:1"><b>${esc(m.title)}</b>${m.period ? `<br><small style="color:var(--mute)">${esc(m.period)}</small>` : ""}</span></button>`).join("")}
     <div class="sub" style="margin-top:0">Prochains arrêts</div>
     <div style="position:relative;--c:${COLORS[lineLabel(v.line)] ?? "#1296A8"}"><div class="rail"></div>${next || '<div class="empty">Arrivée au terminus.</div>'}</div>
@@ -568,7 +562,9 @@ function tripResults(): string {
   if (list.length) {
     const reset = Date.now() - whenResetAt < 90_000 ? `<p class="src treset">L’heure choisie était passée : voici les horaires pour maintenant.</p>` : "";
     const fresh = `<div class="trefresh"><span>${t.transit.status === "loading" ? "Mise à jour des horaires…" : `Horaires de ${hm(t.at)}`}</span><button class="pill" data-act="replan">Actualiser</button></div>`;
-    return reset + fresh + list.map(journeyRow).join("") + `<small class="src">${AUTONOMOUS ? "Horaires théoriques · CTS / SNCF. Accès et correspondances à pied estimés. Une vérification du cheminement est recommandée." : "Horaires du réseau et temps réel : Transitous (données ouvertes)."}${t.transit.status === "error" ? " Mise à jour impossible : derniers trajets connus." : ""}</small>`;
+    const note = t.transit.status === "error" ? "Mise à jour impossible. Derniers trajets connus."
+      : AUTONOMOUS ? "Accès et correspondances à pied estimés." : "";
+    return reset + fresh + list.map(journeyRow).join("") + (note ? `<small class="src">${note}</small>` : "");
   }
   if (t.transit.status === "loading") return calculating;
   const why = t.transit.status === "error"
@@ -601,7 +597,7 @@ export function whenSheet(): string {
   return `<div class="wback" data-act="whenClose"></div><div class="wsheet" role="dialog" aria-label="Heure du trajet">
     <b class="wtitle">Heure du trajet</b>
     <div class="wtabs">${kinds.map(([k, l]) => `<button data-wk="${k}" class="${w.kind === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    ${w.kind === "now" ? `<p class="wnow">${CONFIG.CTS_REALTIME ? "Trajets au départ dès maintenant, avec les horaires en temps réel." : "Trajets au départ dès maintenant, avec les horaires théoriques."}</p>` : `
+    ${w.kind === "now" ? "" : `
     <div class="wpick">
       <input id="wdate" type="date" value="${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}" aria-label="Date">
       <input id="wtime" type="time" value="${pad2(d.getHours())}:${pad2(d.getMinutes())}" aria-label="Heure">
@@ -814,7 +810,7 @@ export function plannedBoard(name: string, list: PlannedDeparture[], at: number)
   }
   if (!rows.size) return '<div class="empty" style="padding:24px">Aucun passage prévu à cette heure</div>';
   const body = [...rows.values()].map(r => `<div class="lb-r" role="button" tabindex="0" data-line="${esc(r.line)}" aria-label="Ligne ${esc(r.line)} vers ${esc(r.dest)}">${lineChip(r.line, true)}<span class="lb-d"><b>${esc(r.dest)}</b><small>${r.t.slice(1, 5).map(hm).join(" · ")}</small></span><span class="lb-m">${hm(r.t[0])}</span></div>`).join("");
-  return `<div class="lboard"><div class="lb-h"><span><small>Horaires théoriques · CTS / SNCF</small><b>${esc(name)}</b></span></div>${body}</div>`;
+  return `<div class="lboard"><div class="lb-h"><span><b>${esc(name)}</b></span></div>${body}</div>`;
 }
 
 export function overlayStop(id: string): string {
@@ -864,7 +860,7 @@ export function overlayAccount(): string {
 /** « FAQ / Contact » : questions fréquentes sur Kumm, contact de Kumm, et aide de la CTS pour les titres de transport */
 export function overlayHelp(): string {
   const qa: [string, string][] = [
-    ["Les horaires sont-ils en temps réel ?", AUTONOMOUS ? "Le signal à côté des minutes indique une estimation en direct de la CTS. Hors connexion ou si le service est indisponible, l’application utilise les horaires théoriques enregistrés. Les horaires TER restent théoriques." : !CONFIG.CTS_REALTIME ? "Les horaires CTS et TER sont théoriques, issus des GTFS officiels." : "Le signal à côté des minutes indique un passage en temps réel."],
+    ["Les horaires sont-ils en temps réel ?", "Consulter Réglages, puis À propos pour les sources et les dates de mise à jour des horaires."],
     ["La position des trams, bus et trains est-elle un GPS ?", "Non : elle est estimée d’après les horaires. Quand un voyageur partage son trajet, la position devient réelle pour tout le monde."],
     ["Comment aller quelque part ?", "Rechercher un arrêt, une adresse ou un lieu puis sélectionner « Naviguer » pour afficher les itinéraires en transports, à pied ou à vélo."],
     ["Kumm vend-il des billets ?", "Non. Les titres de transport s’achètent dans l’application officielle de la CTS, en agence ou dans les points de vente."],
@@ -984,7 +980,7 @@ export function depCards(list: StopDeparture[], max = Infinity): string {
         ? `<span>Ensuite</span>`
         : `<span>${ic(lineKind(g.line) === "ter" ? "train" : isTram(g.line) ? "tram" : "bus", 'width="22" height="22" fill="none" stroke="#999" stroke-width="1.800"')} vers <span class="to"><b>${esc(dest)}</b></span></span>`}<span style="white-space:nowrap">${t.slice(1, 3).map(x => `<span class="n">${mins(x)} min${realtime.has(x) ? live : ""}</span>`).join("")}</span></div>`}</div>`;
   });
-  return rows.length ? departureSourceLabel(visible.some(({ g, dest, t }) => t.slice(0, 3).some(time => g.rt.get(dest)?.has(time))), list) + rows.join("") : '<div class="empty" style="padding:24px">Aucun passage prévu pour le moment</div>';
+  return rows.length ? rows.join("") : '<div class="empty" style="padding:24px">Aucun passage prévu pour le moment</div>';
 }
 
 /** Choix du délai de l'alerte avant un passage (fenêtre ouverte par la cloche d'un départ) */
@@ -1025,7 +1021,7 @@ export function departureBoard(name: string, list: StopDeparture[], max = 16, st
   // forme « Alsace » : un tram ou un bus à quai, ça s'annonce (« Viens, le tram est là ! »)
   const first = list2[0], here = first.rt.has(first.t[0]) && ELSASS() && mins(first.t[0]) < 1
     ? `<div class="kummbar">${ic("tram")}<span><b>Kumm, dr ${isTram(first.line) ? "Tram" : "Bus"} isch do !</b>${esc(lineLabel(first.line))} vers ${esc(first.dest)}, à quai.</span></div>` : "";
-  return `${here}<div class="lboard"><div class="lb-h"><span><small>${departureSource(list2.some(r => r.t.slice(0, r.cx.length ? 1 : 2).some(t => r.rt.has(t))), list)}</small><b>${esc(name)}</b></span><span class="lb-clock">${hm(now)}</span></div>${body}</div>`;
+  return `${here}<div class="lboard"><div class="lb-h"><span><b>${esc(name)}</b></span><span class="lb-clock">${hm(now)}</span></div>${body}</div>`;
 }
 
 /** Tableau des départs d'une gare, comme sur les écrans en gare : heure prévue, retard ou suppression, destination, numéro du train */
@@ -1046,8 +1042,7 @@ export function contremarqueInfo(): { t: string; p: string; b: string[] } {
 const ctmBadge = (small = false): string =>
   `<button class="ctm${small ? " sm" : ""}" data-act="contremarque">${ic("ticket")}Accessible avec Badgéo<sup>*</sup></button>`;
 
-export function trainBoard(list: TrainDeparture[], max = 15, title = "Trains au départ", sub = "Horaires SNCF", stopId?: string, uic?: string): string {
-  if (AUTONOMOUS) sub = "Horaires théoriques · SNCF";
+export function trainBoard(list: TrainDeparture[], max = 15, title = "Trains au départ", sub = "", stopId?: string, uic?: string): string {
   const now = Date.now();
   const rows = list.filter(t => t.t > now - 60_000).slice(0, max).map(t => {
     const late = !t.cancelled && (t.delay ?? 0) >= 60, m = mins(t.t);
@@ -1063,7 +1058,7 @@ export function trainBoard(list: TrainDeparture[], max = 15, title = "Trains au 
   if (!rows.length && title === "Trains au départ") return '<div class="empty" style="padding:24px">Aucun train au départ dans les 4 prochaines heures</div>';
   if (!rows.length) rows.push('<div class="lb-r ter"><span class="lb-d"><small>Aucun train dans les 4 prochaines heures</small></span></div>');
   // dans « À proximité » : toucher le nom de la gare ouvre sa fiche
-  return `<div class="lboard"><div class="lb-h"${stopId ? ` data-stop="${esc(stopId)}" role="button"` : ""}><span><small>${esc(sub)}</small><b>${esc(title)}</b>${uic && CONTREMARQUE_TER.has(uic) ? ctmBadge(true) : ""}</span><span class="lb-clock">${hm(now)}</span></div>${rows.join("")}</div>`;
+  return `<div class="lboard"><div class="lb-h"${stopId ? ` data-stop="${esc(stopId)}" role="button"` : ""}><span>${sub ? `<small>${esc(sub)}</small>` : ""}<b>${esc(title)}</b>${uic && CONTREMARQUE_TER.has(uic) ? ctmBadge(true) : ""}</span><span class="lb-clock">${hm(now)}</span></div>${rows.join("")}</div>`;
 }
 
 /** Onglets des départs d'un arrêt desservi par plusieurs modes */
@@ -1215,8 +1210,9 @@ export function overlaySettings(): string {
     <div class="sub">À propos</div>
     <div class="box" style="display:block"><div class="about"><img src="/favicon.svg" width="52" height="52" alt=""><div><b>Kumm · version ${VERSION}</b><div class="src" style="margin-top:2px">Transports de Strasbourg</div></div></div>
       <div class="src">Horaires théoriques et arrêts : CTS / Eurométropole de Strasbourg · Licence Ouverte 2.0 <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts" target="_blank" rel="noopener noreferrer">Source</a><br>
-      ${AUTONOMOUS ? `Dernière mise à jour des horaires CTS : ${ctsDateLabel}<br>` : ""}
-      Kumm intègre les informations publiques de la <a href="https://www.cts-strasbourg.eu/fr/open-data/index.html" target="_blank" rel="noopener noreferrer">Compagnie des Transports Strasbourgeois (CTS Open Data)</a>. Les dates de mise à jour disponibles figurent avec les données concernées.<br>
+      ${AUTONOMOUS ? `Dernière mise à jour des horaires théoriques CTS : ${ctsDateLabel}<br>` : ""}
+      Temps réel des bus et trams : <a href="https://www.cts-strasbourg.eu/fr/open-data/index.html" target="_blank" rel="noopener noreferrer">Compagnie des Transports Strasbourgeois (CTS Open Data)</a>${lastCtsDepartureUpdate ? ` · Dernière mise à jour le ${CTS_UPDATED.format(lastCtsDepartureUpdate)}` : ""}.<br>
+      Le signal à côté des minutes indique un passage suivi en temps réel. En l’absence de données en direct, Kumm affiche les horaires théoriques disponibles.<br>
       Parkings relais et places : Eurométropole de Strasbourg (open data, Licence Ouverte)<br>${STATIC_SITE ? "" : "Vélhop : flux GBFS nextbike / Eurométropole<br>"}Véloparks : CTS et Strasbourg Mobilités<br>Cartes et marche à pied : © contributeurs OpenStreetMap<br>Fond de carte : OpenFreeMap, © OpenMapTiles<br>Adresses : ${AUTONOMOUS ? '<a href="https://data.strasbourg.eu/explore/dataset/referentiel_adresse_eurometrostras/information/" target="_blank" rel="noopener noreferrer">Ville et Eurométropole de Strasbourg</a> · Licence Ouverte 2.0 · ' : ""}Base Adresse Nationale<br>Trajets : ${AUTONOMOUS ? "calcul local sur GTFS CTS / SNCF" : "Transitous (MOTIS)"}<br>Stations de tram : plan CartoMetro<br>Trains TER (gares, horaires théoriques) : SNCF open data ; voies ferrées : © contributeurs OpenStreetMap<br>Météo : Open-Meteo (CC BY 4.0)<br>Application indépendante, non affiliée à la CTS, à la SNCF ni à l’Eurométropole</div>
       <div class="src" style="margin-top:10px"><a href="https://kumm.fr/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="https://kumm.fr/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></div></div>
     ${STATIC_SITE ? `<a href="https://github.com/Qoats/Kumm/releases" target="_blank" rel="noopener">Télécharger l’application Android (GitHub)</a>` : ""}

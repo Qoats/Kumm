@@ -103,6 +103,7 @@ async function getOnline<T>(path: string): Promise<T> {
  */
 const DEPS_TTL = 20_000;
 export function clearDepartureCache(): void { depsCache.clear(); }
+export let lastCtsDepartureUpdate = 0;
 const depsCache = new Map<string, { t: number; p: Promise<Departure[]>; dbg?: { last: unknown[]; info: unknown } }>();
 
 export function nextDepartures(stop: Stop): Promise<Departure[]> {
@@ -186,7 +187,12 @@ async function fetchCtsDepartures(refs: string[]): Promise<Departure[] | null> {
       credentials: "omit",
       signal: AbortSignal.timeout(3500)
     });
-    return response.ok ? parseCtsDepartures(await response.json(), Date.now()) : null;
+    if (!response.ok) return null;
+    const departures = parseCtsDepartures(await response.json(), Date.now());
+    for (const departure of departures ?? []) {
+      lastCtsDepartureUpdate = Math.max(lastCtsDepartureUpdate, departure.ctsUpdatedAt ?? 0);
+    }
+    return departures;
   } catch {
     return null;
   }
