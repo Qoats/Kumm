@@ -70,6 +70,44 @@ function hasWebGL(): boolean {
   } catch { return false; }
 }
 
+/** En suivi, le fond glisse avec le panneau Leaflet. Son recentrage devient visible au même rendu que le canevas. */
+function stabilizeVectorPan(layer: L.MaplibreGL, map: L.Map, tracking: () => boolean): void {
+  const events = layer.getEvents?.();
+  if (!events) return;
+  let cancel: (() => void) | undefined;
+  let zooming = false;
+  layer.getEvents = () => ({
+    ...events,
+    zoomstart: e => { zooming = true; cancel?.(); events.zoomstart?.call(layer, e); },
+    zoomend: e => { zooming = false; events.zoomend?.call(layer, e); },
+    resize: e => { cancel?.(); events.resize?.call(layer, e); },
+    move: e => {
+      if (!tracking() || zooming) {
+        cancel?.();
+        events.move?.call(layer, e);
+        return;
+      }
+      if (cancel) return;
+      const vector = layer.getMaplibreMap();
+      const size = map.getSize();
+      const half = layer.getSize().divideBy(2);
+      const room = half.subtract(size.divideBy(2)).multiplyBy(0.65);
+      const delta = map.latLngToContainerPoint(vector.getCenter()).subtract(size.divideBy(2));
+      if (Math.abs(delta.x) < room.x && Math.abs(delta.y) < room.y) return;
+      const center = map.getCenter();
+      const place = () => {
+        cancel = undefined;
+        const corner = map.latLngToLayerPoint(center).subtract(half).round();
+        L.DomUtil.setPosition(layer.getContainer(), corner);
+      };
+      cancel = () => { vector.off("render", place); cancel = undefined; };
+      vector.once("render", place);
+      vector.jumpTo({ center, zoom: map.getZoom() - 1 });
+    }
+  });
+  layer.on("remove", () => cancel?.());
+}
+
 /**
  * Fond de carte sans réseau (tuiles vectorielles livrées avec l'appli, dessinées par MapLibre) : MapLibre n'est chargé qu'à
  * l'ajout à la carte. Si le téléphone ne sait pas dessiner en WebGL ou si le paquet manque, on retombe sur les tuiles en ligne.
@@ -77,7 +115,8 @@ function hasWebGL(): boolean {
 class OfflineBase extends L.Layer {
   private inner: L.Layer | null = null;
   private map: L.Map | null = null;
-  constructor(private dark: boolean, private stopsReady?: (map: VectorMap) => void, private retro = false) { super(); }
+  constructor(private dark: boolean, private stopsReady?: (map: VectorMap) => void, private retro = false,
+    private tracking?: () => boolean) { super(); }
   override onAdd(map: L.Map): this {
     this.map = map;
     void this.attach(map);
@@ -99,6 +138,7 @@ class OfflineBase extends L.Layer {
         updateInterval: 48
       } : {};
       const layer = plugin.maplibreGL({ style, interactive: false, ...mobileOptions });
+      if (this.tracking) stabilizeVectorPan(layer, map, this.tracking);
       this.inner = layer.addTo(map);
       if (points) {
         const [images] = points;
@@ -122,8 +162,8 @@ class OfflineBase extends L.Layer {
   }
 }
 
-export function makeBaseLayer(dark = wantsDarkMap(), stopsReady?: (map: VectorMap) => void, retro = false): L.Layer {
-  return AUTONOMOUS ? new OfflineBase(dark, stopsReady, retro) : onlineBase(dark);
+export function makeBaseLayer(dark = wantsDarkMap(), stopsReady?: (map: VectorMap) => void, retro = false, tracking?: () => boolean): L.Layer {
+  return AUTONOMOUS ? new OfflineBase(dark, stopsReady, retro, tracking) : onlineBase(dark);
 }
 
 // François SIROUX

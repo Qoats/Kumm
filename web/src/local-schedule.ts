@@ -1,9 +1,10 @@
 import { unzipSync, Unzip, UnzipInflate } from "fflate";
 import type { AnnotatedStopPoint, SiriStopMonitoring } from "../../shared/cts-api";
 import { isTerInScope, terStopUic } from "../../shared/ter";
+import { createShapes } from "../../shared/shapes-core";
 interface WidgetVisit { time: number; line: string; dest: string; rt: boolean; stopName: string; num: string; route: string }
 interface LineRoute { dest: string; from: string; codes: string[]; names: string[]; share: number }
-interface Course { id: string; line: string; dest: string; mode: string; realTime: boolean; aimed: number; dir: string; num?: string; calls: { code: string; name: string; arr: number; dep: number; board: boolean; alight: boolean }[] }
+interface Course { id: string; line: string; dest: string; mode: string; realTime: boolean; aimed: number; dir: string; num?: string; shape?: string; calls: { code: string; name: string; arr: number; dep: number; board: boolean; alight: boolean }[] }
 const paris = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 function parisParts(t: number): Record<string, number> {
   return Object.fromEntries(paris.formatToParts(new Date(t)).filter(p => p.type !== "literal").map(p => [p.type, Number(p.value)]));
@@ -75,7 +76,7 @@ export function createSchedule(railway = false) {
 interface Route { code: string; name: string; type: number; color: string; text: string }
 interface Stop { id: string; code: string; parent: string; name: string; lat: number; lon: number; lines: Set<string> }
 interface Service { from: string; to: string; days: boolean[]; exceptions: Map<string, boolean> }
-interface Trip { id: string; route: Route; service: Service; dest: string; num: string; direction: string; calls: Call[] }
+interface Trip { id: string; route: Route; service: Service; dest: string; num: string; direction: string; shape?: string; calls: Call[] }
 interface Call { stop: Stop; seq: number; arr: number; dep: number; board: boolean; alight: boolean; dest: string }
 interface Visit { trip: Trip; call: Call }
 interface Feed {
@@ -86,6 +87,7 @@ interface Feed {
   trips: Map<string, Trip>;
   positions: Map<string, { lat: number; lon: number }>;
   variants: Map<string, { main: LineRoute[]; other: LineRoute[] }>;
+  vehicleShapes?: ReturnType<typeof createShapes>;
   lookback: number;
 }
 
@@ -144,8 +146,23 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
   const regionalStops = railway ? new Set([...stopById.values()].filter(s => isTerInScope(terStopUic(s.id), s.lon, s.lat))) : null;
   await read("trips.txt", (r, c) => {
     const id = r[c["trip_id"]], route = routes.get(r[c["route_id"]]), s = services.get(r[c["service_id"]]);
-    if (route && s) trips.set(id, { id, route, service: s, dest: railway ? "" : r[c["trip_headsign"]], num: railway ? r[c["trip_headsign"]] : "", direction: r[c["direction_id"]], calls: [] });
+    if (route && s) trips.set(id, { id, route, service: s, dest: railway ? "" : r[c["trip_headsign"]], num: railway ? r[c["trip_headsign"]] : "", direction: r[c["direction_id"]], shape: railway ? undefined : r[c["shape_id"]], calls: [] });
   });
+  let vehicleShapes: Feed["vehicleShapes"];
+  if (!railway && entries.has("shapes.txt")) {
+    const points = new Map<string, { seq: number; point: [number, number] }[]>();
+    await read("shapes.txt", (r, c) => {
+      const id = r[c["shape_id"]], lat = Number(r[c["shape_pt_lat"]]), lon = Number(r[c["shape_pt_lon"]]);
+      const seq = Number(r[c["shape_pt_sequence"]]);
+      if (!id || !lat || !lon || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !Number.isFinite(seq)) return;
+      const list = points.get(id) ?? [];
+      list.push({ seq, point: [lat, lon] });
+      points.set(id, list);
+    });
+    vehicleShapes = createShapes({ lines: Object.fromEntries([...points].map(([id, list]) => [
+      id, [list.sort((a, b) => a.seq - b.seq).map(({ point }) => point)]
+    ])) });
+  }
   let lookback = 1;
   await read("stop_times.txt", (r, c) => {
     const trip = trips.get(r[c["trip_id"]]), stop = stopById.get(r[c["stop_id"]]);
@@ -221,7 +238,7 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
     });
   }
   if (!stops.length || !variants.size || !byStop.size) throw new Error(railway ? "Flux TER sans horaires exploitables dans le périmètre de Kumm" : "Flux CTS sans arrêts ni horaires exploitables");
-  return { routes, stops, aliases, byStop, trips, positions, variants, lookback };
+  return { routes, stops, aliases, byStop, trips, positions, variants, lookback, vehicleShapes };
 }
 
 const days = (at: number, lookback: number, ahead: number) =>
@@ -286,7 +303,7 @@ function scheduledCourses(now: number, horizon = 2 * HOUR, back = 60_000): { cou
     if (first > now + horizon || last < now - back || !isActive(trip.service, d)) continue;
     out.push({
       id: `gtfs:${d.date}:${trip.id}`, line: trip.route.code, dest: trip.dest, mode: isTram(trip.route) ? "tram" : trip.route.type === 2 || trip.route.type >= 100 && trip.route.type < 200 ? "rail" : "bus",
-      realTime: false, aimed: first, dir: trip.direction, ...(trip.num ? { num: trip.num } : {}),
+      realTime: false, aimed: first, dir: trip.direction, ...(trip.num ? { num: trip.num } : {}), ...(trip.shape ? { shape: trip.shape } : {}),
       calls: trip.calls.map(c => ({ code: c.stop.id, name: c.stop.name, arr: d.base + c.arr * 1000, dep: d.base + c.dep * 1000, board: c.board, alight: c.alight }))
     });
   }
@@ -307,7 +324,9 @@ function validUntil(): string {
   return validity = end;
 }
 
-return { load: async (bytes: Uint8Array, background = false) => { feed = await parse(bytes, background); validity = undefined; courseCache = null; }, validUntil, scheduledStops, scheduledLines, scheduledDepartures, scheduledLineRoute, scheduledQuayLines, scheduledQuayModes, scheduledVisits, scheduledCourses, scheduledNearby };
+return { load: async (bytes: Uint8Array, background = false) => { feed = await parse(bytes, background); validity = undefined; courseCache = null; }, validUntil, scheduledStops, scheduledLines, scheduledDepartures, scheduledLineRoute, scheduledQuayLines, scheduledQuayModes, scheduledVisits, scheduledCourses, scheduledNearby,
+  vehiclePath: (shape: string, key: string, a: [number, number], b: [number, number]) => feed?.vehicleShapes?.pathBetween(shape, key, a, b) ?? null
+};
 }
 
 // François SIROUX

@@ -17,7 +17,7 @@ import shapesData from "../../data/shapes.json";
 type Pt = [number, number];
 type At = [number, number, number];
 export interface LocalCall { code: string; name: string; arr: number; dep: number }
-export interface LocalCourse { id: string; line: string; dest: string; mode: string; aimed: number; num?: string; calls: LocalCall[] }
+export interface LocalCourse { id: string; line: string; dest: string; mode: string; aimed: number; num?: string; shape?: string; calls: LocalCall[] }
 export interface LocalVehicle {
   id: string; line: string; dest: string; rt: boolean; m: string; a: At; b: At; h: number; next: [string, number][];
   p?: Pt[]; n?: string; w?: boolean; s?: number;
@@ -34,19 +34,17 @@ const lengthM = (pts: Pt[]): number => {
   return m;
 };
 /** Trajet entre deux arrêts : les rails pour un train, le tracé de la ligne sinon ; null : ligne droite */
-const segmentPath = (mode: string, line: string, key: string, a: Pt, b: Pt): Pt[] | null =>
-  mode === "ter" ? railBetween(a, b) : shapes.pathBetween(line, key, a, b);
-
 type P = { lat: number; lon: number };
 type Stop = LocalCall & { p: P };
+type SegmentPath = (from: Stop, to: Stop) => Pt[] | null;
 
 /** Vitesse moyenne sur les 3 prochains tronçons (tracé réel, sinon distance à vol d'oiseau majorée de 20 %), plafonnée */
-function speedAhead(line: string, mode: string, calls: Stop[], i: number): number | null {
+function speedAhead(mode: string, calls: Stop[], i: number, trace: SegmentPath): number | null {
   let meters = 0;
   const last = Math.min(calls.length - 1, i + 3);
   for (let k = i; k < last; k++) {
     const a: Pt = [calls[k].p.lat, calls[k].p.lon], b: Pt = [calls[k + 1].p.lat, calls[k + 1].p.lon];
-    const path = segmentPath(mode, line, `${calls[k].code}>${calls[k + 1].code}`, a, b);
+    const path = trace(calls[k], calls[k + 1]);
     meters += path ? lengthM(path) : lengthM([a, b]) * 1.2;
   }
   const secs = (calls[last].arr - calls[i].dep) / 1000;
@@ -57,14 +55,14 @@ function speedAhead(line: string, mode: string, calls: Stop[], i: number): numbe
 /** Vitesse de croisière d'un tram ou d'un bus sur le tronçon (accélération, roulage, freinage : profil en trapèze) */
 const ACCEL: Record<string, number> = { tram: 1.0, bus: 0.9 };
 const DWELL_S = 20;
-function speedNow(line: string, mode: string, calls: Stop[], i: number): { s: number } | null {
+function speedNow(mode: string, calls: Stop[], i: number, trace: SegmentPath): { s: number } | null {
   const acc = ACCEL[mode];
-  if (!acc) { const s = speedAhead(line, mode, calls, i); return s === null ? null : { s }; }
+  if (!acc) { const s = speedAhead(mode, calls, i, trace); return s === null ? null : { s }; }
   const last = Math.min(calls.length - 1, i + 3);
   let meters = 0, run = 0, cur = 0;
   for (let k = i; k < last; k++) {
     const a: Pt = [calls[k].p.lat, calls[k].p.lon], b: Pt = [calls[k + 1].p.lat, calls[k + 1].p.lon];
-    const path = segmentPath(mode, line, `${calls[k].code}>${calls[k + 1].code}`, a, b);
+    const path = trace(calls[k], calls[k + 1]);
     const m = path ? lengthM(path) : lengthM([a, b]) * 1.2, t = (calls[k + 1].arr - calls[k].dep) / 1000;
     const dwell = calls[k].arr === calls[k].dep ? Math.min(DWELL_S, t * 0.3) : 0;
     meters += m; run += t - dwell;
@@ -123,12 +121,18 @@ function heading(a: P, b: P): number {
 const inRegion = (p: P): boolean => p.lat > 47.4 && p.lat < 49.6 && p.lon > 5.5 && p.lon < 8.3;
 
 /** Véhicules en circulation à l'instant `now` : courses déjà terminées ou pas encore parties exclues */
-export function vehiclesAt(now: number, courses: LocalCourse[], stopPos: Map<string, P>, prevOf: Map<string, LocalCourse>): LocalVehicle[] {
+export function vehiclesAt(now: number, courses: LocalCourse[], stopPos: Map<string, P>, prevOf: Map<string, LocalCourse>, officialPath?: typeof shapes.pathBetween): LocalVehicle[] {
   const out: LocalVehicle[] = [];
   for (const c of courses) {
     const calls = c.calls.map(k => ({ ...k, p: stopPos.get(k.code) }))
       .filter(k => k.p && (c.mode !== "ter" || inRegion(k.p))) as Stop[];
     if (calls.length < 2 || now > calls[calls.length - 1].arr) continue;
+    const trace: SegmentPath = (from, to) => {
+      const a: Pt = [from.p.lat, from.p.lon], b: Pt = [to.p.lat, to.p.lon];
+      if (c.mode === "ter") return railBetween(a, b);
+      const key = `${from.code}>${to.code}`;
+      return (c.shape ? officialPath?.(c.shape, key, a, b) : null) ?? shapes.pathBetween(c.line, key, a, b);
+    };
     const vno = tripCode(c);
     if (now < calls[0].dep) {
       // pas encore parti : affiché à quai au terminus seulement si le véhicule qui fera cette course y est déjà arrivé
@@ -153,8 +157,8 @@ export function vehiclesAt(now: number, courses: LocalCourse[], stopPos: Map<str
         h = heading(s.p, n.p);
       }
       if (!a || !b) continue;
-      const p = a !== b && n ? segmentPath(c.mode, c.line, `${s.code}>${n.code}`, [s.p.lat, s.p.lon], [n.p.lat, n.p.lon]) : null;
-      const sp = a !== b ? speedNow(c.line, c.mode, calls, i) : { s: 0 };
+      const p = a !== b && n ? trace(s, n) : null;
+      const sp = a !== b ? speedNow(c.mode, calls, i, trace) : { s: 0 };
       out.push({
         id: c.id, line: c.line, dest: c.dest, rt: false, m: c.mode, a, b, h, ...(sp ?? {}),
         next: calls.slice(i + 1, i + 7).map(k => [k.name, k.arr]),

@@ -48,7 +48,7 @@ async function request(path: string): Promise<unknown> {
     let chains = chainCache.get(a?.courses ?? []);
     if (!chains) { chains = buildChains((a?.courses ?? []) as LocalCourse[]); chainCache.set(a?.courses ?? [], chains); }
     const positions = new Map([...(a?.stopPos ?? []), ...(b?.stopPos ?? [])]);
-    return { now, at: null, vehicles: vehiclesAt(now, courses, positions, chains) };
+    return { now, at: null, vehicles: vehiclesAt(now, courses, positions, chains, c.vehiclePath) };
   }
   if (p === "/gtfs/stops") return c.scheduledStops();
   if (p === "/gtfs/lines") return c.scheduledLines();

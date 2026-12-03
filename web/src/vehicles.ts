@@ -252,30 +252,21 @@ export function vehiclePos(v: Vehicle, t = serverNow()): [number, number] {
   return [la1 + (la2 - la1) * f, lo1 + (lo2 - lo1) * f];
 }
 
-/**
- * Position décalée de « meters » le long du tracé (négatif : en arrière), sans sortir du tronçon : sert à faire attendre un
- * véhicule juste avant l'icône d'une station en restant sur sa voie, virages compris. null si le tracé est inconnu.
- */
 /** Avancée affichée sur le tronçon (0 à 1), pour les mesures de scripts/check-map.mjs */
 export const shownProgress = (id: string): number | null => shownF.get(id)?.f ?? null;
 
 /** Tracé sur lequel le véhicule est affiché (celui du tronçon précédent tant qu'il le termine) : pour scripts/check-map.mjs */
 export const shownPath = (v: Vehicle, t = serverNow()): [number, number][] | undefined => (carry(v, t)?.o ?? v).p;
 
-export function vehiclePosAlong(v: Vehicle, meters: number, t = serverNow()): [number, number] | null {
-  const k = carry(v, t), w = k ? k.o : v;   // fin du tronçon précédent : sur son tracé
-  if (!w.p || w.p.length < 2) return null;
-  const c = cumOf(w, w.p), total = c[c.length - 1] * 111_320;   // longueur du tronçon en mètres
-  if (total < 1) return null;
-  return along(w, Math.max(0, Math.min(1, (k ? k.f : progress(v, t)) + meters / total)))?.pos ?? null;
-}
-
 /** Direction à l'instant t (degrés) : celle du tracé à cet endroit, pour que la flèche suive les virages */
 export function vehicleHeading(v: Vehicle, t = serverNow()): number {
   const c = carry(v, t), w = c ? c.o : v;
-  const a = along(w, c ? c.f : progress(v, t));
-  if (!a || !w.p) return w.h;
-  const p0 = w.p[a.i - 1], p1 = w.p[a.i];
+  if (!w.p || w.p.length < 2) return w.h;
+  const meters = (cumOf(w, w.p).at(-1) ?? 0) * 111_320;
+  if (meters < 1) return w.h;
+  const f = c ? c.f : progress(v, t);
+  const span = Math.min(0.25, 8 / meters);
+  const p0 = posOn(w, Math.max(0, f - span)), p1 = posOn(w, Math.min(1, f + span));
   return (Math.atan2((p1[1] - p0[1]) * Math.cos(rad(p0[0])), p1[0] - p0[0]) * 180 / Math.PI + 360) % 360;
 }
 

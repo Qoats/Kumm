@@ -13,7 +13,7 @@ import { POIS, S, STOPS, USER, render, stopById, toast } from "./store";
 import { stopKey } from "./network";
 import { COLORS, lineLabel, lineText } from "./data";
 import { esc } from "./util";
-import { VEHICLES, followInfo, refreshVehicles, serverNow, shownPath, shownProgress, vehicleHeading, vehicleKind, vehiclePos, vehiclePosAlong } from "./vehicles";
+import { VEHICLES, followInfo, refreshVehicles, serverNow, shownPath, shownProgress, vehicleHeading, vehicleKind, vehiclePos } from "./vehicles";
 import { followStops } from "./views";
 import type { Vehicle } from "./vehicles";
 
@@ -96,7 +96,7 @@ function useBaseLayer(m: L.Map): void {
     vectorStops = vector;
     vectorDataDirty = true; vectorFilterKey = ""; lastKey = "";
     if (S.tab === "nearby") render();
-  }, retro);
+  }, retro, () => Boolean(currentFollow()));
   baseDark = dark;
   baseRetro = retro;
   tileErrors = 0; tilesLoaded = false;
@@ -330,75 +330,11 @@ const vehIcon = (line: string, h: number): L.DivIcon => L.divIcon({
   className: "lm-icon vm", iconSize: [34, 34], iconAnchor: [17, 17]
 });
 
-/** Indexe les arrêts par case pour ne tester que les voisins d'une position en pixels. */
-function stopGap(m: L.Map, min: number): (p: L.LatLngTuple) => number {
-  const cells = new Map<string, L.Point[]>();
-  const add = (ll: L.LatLngExpression): void => {
-    const pt = m.latLngToContainerPoint(ll);
-    const key = `${Math.floor(pt.x / min)},${Math.floor(pt.y / min)}`;
-    const cell = cells.get(key);
-    if (cell) cell.push(pt);
-    else cells.set(key, [pt]);
-  };
-  if (vectorStops) {
-    for (const hit of vectorStops.queryRenderedFeatures({ layers: STOP_LAYERS })) {
-      if (hit.geometry.type === "Point") add([hit.geometry.coordinates[1], hit.geometry.coordinates[0]]);
-    }
-  } else {
-    for (const [id, layer] of shown) {
-      if (id.startsWith("s:")) add((layer as L.Marker | L.CircleMarker).getLatLng());
-    }
-  }
-  return p => {
-    const pt = m.latLngToContainerPoint(p);
-    const x = Math.floor(pt.x / min), y = Math.floor(pt.y / min);
-    let distance = min;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        const cell = cells.get(`${x + dx},${y + dy}`);
-        if (cell) for (const stop of cell) distance = Math.min(distance, stop.distanceTo(pt));
-      }
-    }
-    return distance;
-  };
-}
-
-/**
- * Véhicule qui recouvrirait l'icône d'une station : il reste sur sa voie et attend juste avant l'icône (en arrivant), ou
- * se place juste après (en repartant). On cherche, le long de son propre tracé (virages compris), le premier point où il
- * ne touche plus aucune station. Un véhicule qui ne touche pas de station n'est jamais déplacé.
- */
-function besideStops(m: L.Map, v: Vehicle, p: L.LatLngTuple, h: number, gap: (p: L.LatLngTuple) => number, min: number, now: number): L.LatLngTuple {
-  const initialGap = gap(p);
-  if (initialGap >= min) return p;
-  const metersPerPx = 40_075_016.7 * Math.cos((p[0] * Math.PI) / 180) / (256 * 2 ** m.getZoom());
-  const at = (px: number): L.LatLngTuple | null => vehiclePosAlong(v, px * metersPerPx, now);
-  // arrive-t-il vers la station la plus proche, ou en repart-il ? (sa distance diminue-t-elle un peu plus loin sur le tracé ?)
-  const ahead = at(4);
-  const arriving = ahead ? gap(ahead) < initialGap : true;
-  for (const sign of arriving ? [-1, 1] : [1, -1]) {
-    for (let px = 3; px <= min * 4; px += 3) {
-      const q = at(sign * px);
-      if (!q) break;                    // tracé inconnu (véhicule à quai)
-      if (gap(q) >= min) return q;
-    }
-  }
-  // à quai, sans tracé en cours : le long du quai (droit), juste avant la station
-  const r = (h * Math.PI) / 180, dir = L.point(Math.sin(r), -Math.cos(r)), pt = m.latLngToContainerPoint(p);
-  for (let px = 3; px <= min * 4; px += 3) {
-    const q = m.containerPointToLatLng(pt.add(dir.multiplyBy(-px)));
-    if (gap([q.lat, q.lng]) >= min) return [q.lat, q.lng];
-  }
-  return p;
-}
-
 function syncVehicles(): void {
   if (!map || !vehLayer || zooming || dragging || document.hidden || !host?.isConnected) return;
   const b = map.getBounds().pad(0.3), seen = new Set<string>();
-  const clearance = shownMode === "icons" ? 33 : 20;
   // de loin, seuls les trains restent affichés (peu nombreux, ils traversent toute la carte)
   const show = map.getZoom() >= DOT_ZOOM, trainsOnly = !show && map.getZoom() >= 10;
-  const gap = show || trainsOnly ? stopGap(map, clearance) : null;
   const now = serverNow();
   const activeFollow = S.follow && !S.follow.paused ? VEHICLES.get(S.follow.id) : undefined;
   for (const v of show || trainsOnly ? VEHICLES.values() : activeFollow ? [activeFollow] : []) {
@@ -411,11 +347,10 @@ function syncVehicles(): void {
     const raw = vehiclePos(v, now);
     if (!tracking && (!b.contains(raw) || (baseRetro && v.id !== S.follow?.id && !onIsland(raw[0], raw[1])))) continue;
     const h = Math.round(vehicleHeading(v, now));
-    const p = !tracking && gap ? besideStops(map, v, raw, h, gap, clearance, now) : raw;
     seen.add(v.id);
     let m = vehMarkers.get(v.id);
     if (!m) {
-      m = L.marker(p, { icon: vehIcon(v.line, h), zIndexOffset: 500, keyboard: false, title: `${lineLabel(v.line)} vers ${v.dest}${v.w ? " · au terminus" : ""}${v.x ? " · immobilisé" : ""}${v.u ? " · position approximative" : ""}${v.n ? ` · trajet ${v.n}` : ""}` })
+      m = L.marker(raw, { icon: vehIcon(v.line, h), zIndexOffset: 500, keyboard: false, title: `${lineLabel(v.line)} vers ${v.dest}${v.w ? " · au terminus" : ""}${v.x ? " · immobilisé" : ""}${v.u ? " · position approximative" : ""}${v.n ? ` · trajet ${v.n}` : ""}` })
         .on("click", () => { startFollow(v.id); })
         .addTo(vehLayer);
       m.getElement()?.setAttribute("data-vid", v.id);   // pour scripts/check-map.mjs
@@ -425,14 +360,18 @@ function syncVehicles(): void {
       m.getElement()?.classList.toggle("vapprox", !!v.u || (!AUTONOMOUS && !v.rt && v.m !== "ter"));
       vehMarkers.set(v.id, m);
     } else {
-      m.setLatLng(p);
+      m.setLatLng(raw);
       m.getElement()?.classList.toggle("vwaiting", !!v.w);   // en attente au terminus, puis en route
       m.getElement()?.classList.toggle("vshared", !!v.g);    // position partagée par un voyageur à bord
       m.getElement()?.classList.toggle("vstall", !!v.x);     // immobilisé (panne, accident, bouchon)
       m.getElement()?.classList.toggle("vapprox", !!v.u || (!AUTONOMOUS && !v.rt && v.m !== "ter"));    // horaires figés par la CTS : position approximative
       // la flèche suit les virages du tracé, sans recréer l'icône
       const arrow = m.getElement()?.querySelector<HTMLElement>(".va");
-      if (arrow) arrow.style.transform = `rotate(${h}deg)`;
+      if (arrow) {
+        const previous = Number.parseFloat(arrow.style.transform.slice(7));
+        const turn = ((h - previous + 180) % 360 + 360) % 360 - 180;
+        if (turn) arrow.style.transform = `rotate(${previous + turn}deg)`;
+      }
     }
     if (seen.size >= 150 && (!activeFollow || seen.has(activeFollow.id))) break;
   }
@@ -638,9 +577,6 @@ function startVehicles(): void {
   vehTimer = window.setInterval(tick, 1000);
   tick();
 }
-
-/** Boutons + et − du panneau d'outils (au même style que Réglages et Position) */
-export const zoomBy = (d: 1 | -1): void => { if (map) (d > 0 ? map.zoomIn() : map.zoomOut()); };
 
 export function recenter(): void {
   map?.setView(mapHome(), Math.max(map.getZoom(), 16));

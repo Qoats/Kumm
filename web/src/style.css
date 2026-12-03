@@ -49,7 +49,7 @@ html{scroll-padding-top:var(--safe-top)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;color:inherit}
-#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative;overflow:hidden;background:var(--bg);isolation:isolate}
+#app{display:flex;flex-direction:column;height:100%;position:relative;overflow:hidden;background:var(--bg);isolation:isolate}
 main{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch;isolation:isolate}
 .pad{padding:14px 16px 28px}
 
@@ -126,7 +126,6 @@ button.go>svg{flex:none}
 .tools button{width:50px;height:50px;display:grid;place-items:center;color:var(--ink)}
 .tools button+button{border-top:1px solid var(--line)}
 .tools svg{width:26px;height:26px;fill:none;stroke-width:2;stroke-linecap:round}
-.tools.zoom svg{stroke-width:2.6}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);transition:height .25s ease;display:flex;flex-direction:column;overflow:hidden}
 .sheet .grab{display:grid;place-items:center;padding:8px 0 0;width:100%}
 .sheet .grab svg{width:30px;height:20px;stroke:var(--accent);fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
@@ -271,7 +270,8 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;st
 /* tram ou bus en circulation sur la carte : pastille de la ligne, flèche de direction autour */
 .veh{position:relative;width:34px;height:34px;display:grid;place-items:center;transition:transform .2s}
 .veh .vb{position:relative;z-index:1;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--c);color:var(--t,#fff);font-weight:800;font-size:12.5px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
-.veh .va{position:absolute;inset:0;transform-origin:50% 50%}
+.veh .va{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .35s ease-out}
+@media (prefers-reduced-motion:reduce){.veh .va{transition:none}}
 .veh .va::before{content:"";position:absolute;left:50%;top:-3px;margin-left:-6px;border:6px solid transparent;border-bottom:8px solid var(--c);border-top:0}
 .rail{position:absolute;left:13px;top:0;bottom:0;width:4px;background:var(--c);border-radius:2px}
 .ver{text-align:center;color:var(--mute);font-size:12.5px;margin:8px 0 0}
@@ -307,7 +307,7 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;st
 .ghost{border:1.5px solid var(--line);border-radius:22px;padding:10px 20px;font-weight:700;color:var(--ink);margin-top:12px}
 
 /* ---------- guidage à pied ---------- */
-#navlayer{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;flex-direction:column;max-width:520px;margin:0 auto;color:var(--ink);font-family:var(--font)}
+#navlayer{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;flex-direction:column;color:var(--ink);font-family:var(--font)}
 .nv-top{background:linear-gradient(135deg,var(--head-a),var(--head-b));color:#fff;display:flex;gap:14px;align-items:center;padding:calc(12px + var(--safe-top)) 16px 16px;flex:none;border-radius:0 0 22px 22px;box-shadow:0 10px 22px -12px rgba(0,0,0,.5);position:relative;z-index:1002}
 .nv-dir{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #nv-arrow{font-size:44px;line-height:1;text-align:center}
@@ -531,6 +531,10 @@ a.box{text-decoration:none;color:inherit}
 .jbanner button:disabled{background:var(--chip);color:var(--mute)}
 .toast{width:max-content;max-width:calc(100% - 32px);text-align:center;line-height:1.35}
 body:has(#navlayer) .jbanner{top:calc(var(--safe-top) + 100px);max-width:496px;margin:0 auto}
+@media (min-width:800px){
+  #app>main:not(:has(.map)),.overlay>main{width:100%;max-width:1120px;margin-inline:auto}
+  .map .msearch{max-width:560px;margin-inline:auto}
+}
 .jbanner.wrap .jb-t,.jbanner.wrap .jb-in{white-space:normal;line-height:1.3}
 /* véhicules sur la carte : glissent d'une position à l'autre (placées chaque seconde), sauf pendant un zoom */
 .leaflet-marker-icon.vm{transition:transform 1s linear}

@@ -66,7 +66,7 @@ import { startNav } from "./nav";
 import { refreshVehicles } from "./vehicles";
 import { hideSplash } from "./splash";
 import { configureWidget, initWidgets, stopConfig, syncWidgets } from "./widgets";
-import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, startFollow, zoomBy } from "./livemap";
+import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, startFollow } from "./livemap";
 import { CAN_UPDATE, PLAY_URL, checkUpdate, installUpdate, updateView } from "./update";
 import { forgetScroll, restoreScroll, saveScroll } from "./scroll";
 import { stopJourney } from "./journey";
@@ -461,8 +461,6 @@ app.addEventListener("click", e => {
     case "msgs": S.overlay = { k: "msgs" }; break;
     case "favs": S.overlay = { k: "favs" }; S.favQ = ""; break;
     case "locate": void locateFromButton(); return;
-    case "zoomIn": zoomBy(1); return;
-    case "zoomOut": zoomBy(-1); return;
     case "mapIsland": showIsland(); return;
     case "account": S.overlay = { k: "account" }; break;
     case "help": S.overlay = { k: "help" }; break;
