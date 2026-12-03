@@ -29,6 +29,8 @@ let vehLayer: L.LayerGroup | null = null;
 const vehMarkers = new Map<string, L.Marker>();
 let followAnchor: L.Point | undefined;
 let followJump: typeof S.follow = null;
+let followFrame = 0;
+let followMotion: { follow: NonNullable<typeof S.follow>; zoom: number; at: number; center: L.Point; velocity: L.Point } | undefined;
 let vehTimer = 0;
 let me: L.Marker | null = null;
 let lastKey = "";
@@ -411,11 +413,11 @@ export function startFollow(id: string): void {
   focusFollow(vehicle);
 }
 
-function followCenter(m: L.Map, position: L.LatLngTuple, zoom = m.getZoom()): L.LatLng {
+function updateFollowAnchor(m: L.Map): L.Point {
   const sheet = document.querySelector<HTMLElement>(".sheet")?.offsetHeight ?? 0;
   const half = m.getSize().divideBy(2);
   followAnchor = L.point(Math.round(half.x), Math.round(half.y - sheet / 2));
-  return m.unproject(m.project(position, zoom).add(half.subtract(followAnchor)), zoom);
+  return half.subtract(followAnchor);
 }
 
 /** Une seule animation déplace la carte et maintient le repère au même pixel. */
@@ -423,6 +425,48 @@ function placeFollowMarker(m: L.Map): void {
   const follow = S.follow;
   if (!followAnchor || !follow || follow === followJump || follow.paused || zooming || dragging) return;
   vehMarkers.get(follow.id)?.setLatLng(m.containerPointToLatLng(followAnchor));
+}
+
+function limitMovement(point: L.Point, max: number): L.Point {
+  const length = Math.hypot(point.x, point.y);
+  return length > max ? point.multiplyBy(max / length) : point;
+}
+
+/** Une vitesse continue freine à l'arrêt et absorbe les décalages entre deux relevés. */
+function animateFollow(at: number): void {
+  followFrame = 0;
+  const m = map, follow = S.follow;
+  const vehicle = follow && VEHICLES.get(follow.id);
+  if (!m || !followAnchor || !follow || follow.paused || follow === followJump || !vehicle
+    || zooming || dragging || document.hidden || !host?.isConnected) {
+    followMotion = undefined;
+    return;
+  }
+
+  const zoom = m.getZoom();
+  const center = m.project(m.getCenter());
+  if (!followMotion || followMotion.follow !== follow || followMotion.zoom !== zoom) {
+    followMotion = { follow, zoom, at, center, velocity: L.point(0, 0) };
+  }
+  const motion = followMotion;
+  const elapsed = Math.min(0.05, (at - motion.at) / 1000);
+  motion.at = at;
+
+  const position = vehiclePos(vehicle);
+  const target = m.project(position).add(m.getSize().divideBy(2).subtract(followAnchor));
+  const metersPerPixel = 40_075_016.7 * Math.cos(position[0] * Math.PI / 180) / (256 * 2 ** zoom);
+  const speedLimit = (vehicle.m === "ter" ? 160 : vehicle.m === "tram" ? 70 : 60) / (3.6 * metersPerPixel);
+  const acceleration = (vehicle.m === "ter" ? 4 : 3) / metersPerPixel;
+  const remaining = target.subtract(motion.center);
+  const brakingSpeed = Math.sqrt(acceleration * Math.hypot(remaining.x, remaining.y));
+  const desired = limitMovement(remaining, Math.min(speedLimit, brakingSpeed));
+  const correction = desired.subtract(motion.velocity).multiplyBy(Math.min(1, 4 * elapsed));
+  motion.velocity = motion.velocity.add(limitMovement(correction, acceleration * elapsed));
+  motion.center = motion.center.add(motion.velocity.multiplyBy(elapsed));
+
+  const offset = motion.center.subtract(center).round();
+  if (offset.x || offset.y) m.panBy(offset, { animate: false, noMoveStart: true });
+  followFrame = requestAnimationFrame(animateFollow);
 }
 
 function focusFollow(vehicle: Vehicle): void {
@@ -433,7 +477,8 @@ function focusFollow(vehicle: Vehicle): void {
     const current = VEHICLES.get(follow.id);
     if (!current || S.follow !== follow || follow.paused || S.tab !== "nearby") return;
     const zoom = Math.max(m.getZoom(), 16);
-    const center = followCenter(m, vehiclePos(current), zoom);
+    const center = m.unproject(m.project(vehiclePos(current), zoom).add(updateFollowAnchor(m)), zoom);
+    followMotion = undefined;
     m.setView(center, zoom, { animate: false });
     syncVehicles();
   };
@@ -483,7 +528,7 @@ export function followFromSearch(id: string): void {
   focusFollow(v);
 }
 
-/** Chaque seconde : recentre la carte sur le véhicule suivi et met à jour son panneau (sans redessiner la page) */
+/** Chaque seconde : synchronise le suivi et le panneau, sans redessiner la page. */
 function followTick(now: number): void {
   const f = S.follow;
   for (const [id, m] of vehMarkers) {
@@ -499,12 +544,11 @@ function followTick(now: number): void {
     return;
   }
   if (m && !f.paused && f !== followJump) {
-    const center = followCenter(map, vehiclePos(v, now));
-    const offset = map.latLngToContainerPoint(center).subtract(map.getSize().divideBy(2));
+    updateFollowAnchor(map);
     placeFollowMarker(map);
-    if (offset.distanceTo([0, 0]) >= 3) map.panBy(offset, { animate: true, duration: 0.9, easeLinearity: 1 });
+    if (!followFrame) followFrame = requestAnimationFrame(animateFollow);
   }
-  const info = followInfo(v), first = info.next[0];
+  const info = followInfo(v, now), first = info.next[0];
   const set = (id: string, t: string): void => { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; };
   set("fv-state", info.state);
   set("fv-next", first ? (first[1] < 1 ? "< 1 min" : first[1] + " min") : "—");
