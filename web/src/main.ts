@@ -76,6 +76,7 @@ import type { Release } from "./update";
 import { NATIVE, PUSH_READY, addArrival, askPermission, checkAlerts, followed, onAlertTap, removeArrival, saveAlerts, syncAlerts } from "./alerts";
 
 const app = document.getElementById("app") as HTMLElement;
+const desktopPointer = window.matchMedia("(pointer: fine)");
 
 const NAV: [Tab, string, IconName][] = [
   ["home", "Accueil", "home"], ["search", "Recherche", "search"], ["nearby", "Carte", "pin"]
@@ -98,16 +99,22 @@ function draw(): void {
     return;
   }
   lastPage = "";
+  const mapOnly = !NATIVE && desktopPointer.matches;
+  app.classList.toggle("map-only", mapOnly);
+  if (mapOnly && S.tab !== "nearby") {
+    S.tab = "nearby";
+    S.sheet = 0;
+  }
   const t = S.tab;
   let body: string;
   if (t === "home") body = header() + `<main>${screenHome()}</main>`;
   else if (t === "search") body = `<main><h1 class="sr">Recherche</h1>${screenSearch()}</main>`;
   else if (t === "lines") body = `<main><h1 class="sr">Toutes les lignes</h1>${screenLines()}</main>`;
-  else if (t === "nearby") body = `<main><h1 class="sr">Carte et arrêts à proximité</h1>${screenNearby()}</main>`;
+  else if (t === "nearby") body = `<main><h1 class="sr">Carte et arrêts à proximité</h1>${screenNearby(mapOnly)}</main>`;
   else body = `<main><h1 class="sr">Itinéraire</h1>${screenTrips()}</main>`;
 
   const o = S.overlay;
-  const ov0 = !o ? "" : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
+  const ov0 = !o ? "" : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id, !mapOnly) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
 
   // fiche ouverte : c'est une fenêtre (lecteur d'écran) ; l'écran en dessous est mis de côté
   const ov = ov0.replace('<div class="overlay"', '<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ovtitle"');
@@ -121,7 +128,7 @@ function draw(): void {
   const act = active?.id, pos = active?.selectionStart ?? null;
 
   app.innerHTML = body + ov +
-    `<nav>${NAV.map(n => `<button data-tab="${n[0]}" class="${t === n[0] || (n[0] === "search" && t === "lines") ? "on" : ""}"><span class="ni">${ic(n[2])}</span>${n[1]}</button>`).join("")}</nav>` +
+    (mapOnly ? "" : `<nav>${NAV.map(n => `<button data-tab="${n[0]}" class="${t === n[0] || (n[0] === "search" && t === "lines") ? "on" : ""}"><span class="ni">${ic(n[2])}</span>${n[1]}</button>`).join("")}</nav>`) +
     whenSheet() +
     (S.modal ? `<div class="modal"><div class="dlg"><h4>${S.modal.t}</h4><p>${S.modal.p}</p><div class="bt">${S.modal.b.map((b, i) => `<button data-mb="${i}">${b}</button>`).join("")}</div></div></div>` : "") +
     (S.arrPick ? arrivalPicker(S.arrPick) : "") +
@@ -1062,6 +1069,7 @@ if (Capacitor.isNativePlatform()) {
 
 /* thème : appliqué au démarrage, et mis à jour si le téléphone change de mode (clair/sombre) en mode automatique */
 applyTheme(S.prefs);
+desktopPointer.addEventListener("change", () => render());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (S.prefs.theme !== "auto") return;
   applyTheme(S.prefs);

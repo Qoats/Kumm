@@ -337,19 +337,19 @@ export const layerCounts = (): Record<Layer, number> => {
   return c;
 };
 
-export function screenNearby(): string {
+export function screenNearby(mapOnly = false): string {
   // ouvert en grand : le panneau s'arrête sous la recherche et les filtres, sa poignée reste toujours touchable
   const h = S.sheet === 2 ? "calc(100% - 132px - var(--safe-top))" : `calc(${S.sheet === 0 ? "64px" : "42%"} + var(--navh, 0px))`;
+  const hasSheet = !mapOnly || !!S.follow;
   const counts = layerCounts();
   const chips = LAYERS.filter(k => !STATIC_SITE || ONLINE_SERVICES || k !== "velhop").map(k => `<button class="lyr ${S.layers[k] ? "on" : ""} ${!CONFIG.USE_MOCK && !counts[k] ? "nodata" : ""}" data-layer="${k}" aria-pressed="${S.layers[k]}">${markerIcon(k, 24)}<span>${KINDS[k].label}</span></button>`).join("");
-  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:calc(${h} + 4px)">© OpenStreetMap, OpenMapTiles${S.prefs.retroMap ? " · API Géo" : ""}</span>`;
+  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:${hasSheet ? `calc(${h} + 4px)` : "8px"}">© OpenStreetMap, OpenMapTiles${S.prefs.retroMap ? " · API Géo" : ""}</span>`;
   return `<div class="map">
     ${background}
-    <button class="msearch" data-tab="search">${ic("search")}<span>Choisir une destination</span></button>
+    ${mapOnly ? "" : `<button class="msearch" data-tab="search">${ic("search")}<span>Choisir une destination</span></button>`}
     <div class="layers">${chips}</div>
-    <div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button>${S.prefs.retroMap ? `<button data-act="mapIsland" aria-label="Voir l’île entière">${ic("map", 'stroke="currentColor"')}</button>` : ""}</div>
-    </div>
-    <div class="sheet${S.sheet === 0 ? " min" : ""}" style="height:${h}">
+    ${mapOnly ? "" : `<div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button>${S.prefs.retroMap ? `<button data-act="mapIsland" aria-label="Voir l’île entière">${ic("map", 'stroke="currentColor"')}</button>` : ""}</div></div>`}
+    ${hasSheet ? `<div class="sheet${S.sheet === 0 ? " min" : ""}" style="height:${h}">
       <button class="grab" data-act="sheet" aria-label="${S.sheet === 0 ? "Afficher les passages" : "Réduire"}">${ic(S.sheet === 0 ? "up" : "down")}</button>
       ${S.follow ? followPanel(S.follow) : `<h2 class="shead"${S.sheet === 0 ? ' data-act="sheet"' : ""}>À proximité</h2>
       <div class="seg pills">
@@ -359,7 +359,7 @@ export function screenNearby(): string {
         <button data-f="ter" class="${S.filter === "ter" ? "on" : ""}">${ic("train")}TER</button>
       </div>
       <div class="list" id="nearlist"></div>`}
-    </div>
+    </div>` : ""}
   </div>`;
 }
 
@@ -777,10 +777,11 @@ function reportsBlock(stopId: string): string {
 }
 
 /** Fiche d'un arrêt : une seule barre d'actions (y aller, horaires d'un autre moment) au lieu de liens empilés */
-function stopActions(s: Stop): string {
+function stopActions(s: Stop, allowPlan: boolean): string {
   const o = S.overlay?.k === "stop" ? S.overlay : null;
   const other = (quayOf(s) || AUTONOMOUS && s.sncf) && o && !o.pick && !o.at;
-  return `<div class="sacts${other ? "" : " one"}"><button class="go" data-goto="stop:${esc(s.id)}">${ic("navigate")}Y aller</button>${other ? `<button class="sact2" data-act="stopPick">${ic("clock")}Autre horaire</button>` : ""}</div>`;
+  if (!allowPlan && !other) return "";
+  return `<div class="sacts${allowPlan && other ? "" : " one"}">${allowPlan ? `<button class="go" data-goto="stop:${esc(s.id)}">${ic("navigate")}Y aller</button>` : ""}${other ? `<button class="sact2" data-act="stopPick">${ic("clock")}Autre horaire</button>` : ""}</div>`;
 }
 
 /** Fiche d'un arrêt : passer des passages en direct aux horaires prévus d'un autre jour ou d'une autre heure */
@@ -813,7 +814,7 @@ export function plannedBoard(name: string, list: PlannedDeparture[], at: number)
   return `<div class="lboard"><div class="lb-h"><span><b>${esc(name)}</b></span></div>${body}</div>`;
 }
 
-export function overlayStop(id: string): string {
+export function overlayStop(id: string, allowPlan = true): string {
   const s = stopById(id);
   if (!s) return "";
   const fav = S.fav.includes(id);
@@ -822,7 +823,7 @@ export function overlayStop(id: string): string {
    <button class="star ${fav ? "on" : ""}" data-fav="${esc(id)}" aria-label="Favori">${ic("heart")}</button></div>
    ${elevatorNotice(s.name)}${reportsBlock(id)}
    ${s.sncf && CONTREMARQUE_TER.has(s.sncf) ? ctmBadge() : ""}
-   ${stopActions(s)}${whenControl(s)}<div id="stopdeps"></div>
+   ${stopActions(s, allowPlan)}${whenControl(s)}<div id="stopdeps"></div>
    ${S.overlay?.k === "stop" && S.overlay.rep ? "" : `<button class="whenlink sreport" data-act="report">${ic("bell")}Signaler un problème à cet arrêt</button>`}</div></main></div>`;
 }
 

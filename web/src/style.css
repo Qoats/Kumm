@@ -535,6 +535,10 @@ body:has(#navlayer) .jbanner{top:calc(var(--safe-top) + 100px);max-width:496px;m
   #app>main:not(:has(.map)),.overlay>main{width:100%;max-width:1120px;margin-inline:auto}
   .map .msearch{max-width:560px;margin-inline:auto}
 }
+#app.map-only{--navh:0px}
+#app.map-only .map .layers{top:calc(10px + var(--safe-top))}
+#app.map-only .map .sheet{max-width:620px;margin-inline:auto}
+#app.map-only>.overlay{right:auto;width:min(460px,100%);box-shadow:8px 0 30px rgba(0,0,0,.25)}
 .jbanner.wrap .jb-t,.jbanner.wrap .jb-in{white-space:normal;line-height:1.3}
 /* véhicules sur la carte : glissent d'une position à l'autre (placées chaque seconde), sauf pendant un zoom */
 .leaflet-marker-icon.vm{transition:transform 1s linear}
