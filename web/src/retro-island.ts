@@ -23,6 +23,7 @@ export class RetroIsland extends L.Layer {
   private readonly svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   private readonly curtain = document.createElement("div");
   private frame = 0;
+  private drawnOrigin?: L.Point;
   private travel?: AbortController;
 
   constructor(private readonly returnPoint: () => L.LatLngExpression) {
@@ -80,12 +81,18 @@ export class RetroIsland extends L.Layer {
     this.travel?.abort();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.drawnOrigin = undefined;
     this.svg.remove();
     this.curtain.remove();
     return this;
   }
 
-  private schedule = ({ target }: L.LeafletEvent): void => this.refresh(target as L.Map);
+  private schedule = ({ target }: L.LeafletEvent): void => {
+    const map = target as L.Map;
+    const origin = map.getPixelOrigin().add(map.containerPointToLayerPoint([0, 0]));
+    // Le décor déborde déjà de la fenêtre et se déplace avec le panneau Leaflet.
+    if (!this.drawnOrigin || this.drawnOrigin.distanceTo(origin) >= 30) this.refresh(map);
+  };
   private update = ({ target }: L.LeafletEvent): void => this.draw(target as L.Map);
 
   returnIfFar(map: L.Map): void {
@@ -151,7 +158,7 @@ export class RetroIsland extends L.Layer {
       return (index ? "L" : "M") + (Math.round(x / 2) * 2) + " " + (Math.round(y / 2) * 2);
     }).join("") + "Z").join("");
     // Les motifs suivent les coordonnées de la carte, et débordent légèrement pendant le glissement.
-    const origin = map.project(map.containerPointToLatLng([0, 0]));
+    const origin = this.drawnOrigin = map.getPixelOrigin().add(position);
     const zoom = map.getZoom();
     const scale = Math.max(0.7, Math.min(1.6, map.getZoomScale(zoom, 11)));
     const cloudOpacity = Math.max(0, Math.min(1, (17 - zoom) / 6));

@@ -30,10 +30,15 @@ const vehMarkers = new Map<string, L.Marker>();
 let followAnchor: L.Point | undefined;
 let followPin: HTMLDivElement | undefined;
 let followViewPoint: L.LatLng | undefined;
+let followPinPoint: L.Point | undefined;
 let followZoomPoint: L.LatLng | undefined;
+let followZoomAnchor: L.Point | undefined;
 let followJump: typeof S.follow = null;
 let followFrame = 0;
-let followMotion: { follow: NonNullable<typeof S.follow>; zoom: number; at: number; center: L.Point; velocity: L.Point } | undefined;
+let followMotion: {
+  follow: NonNullable<typeof S.follow>; zoom: number; at: number; center: L.Point; velocity: L.Point;
+  lastSync: number; dirty: boolean;
+} | undefined;
 let vehTimer = 0;
 let me: L.Marker | null = null;
 let destination: L.CircleMarker | undefined;
@@ -153,7 +158,10 @@ function create(): void {
   // pendant l'animation du zoom, on ne déplace pas les véhicules (sinon saccades)
   // les véhicules glissent d'une position à la suivante (style .vm) ; pas pendant un zoom, où ils sont replacés d'un coup
   map.on("zoomstart", () => {
-    if (!zooming) followZoomPoint = currentFollow() ? followViewPoint : undefined;
+    if (!zooming && currentFollow()) {
+      followZoomPoint = followViewPoint;
+      followZoomAnchor = followPinPoint;
+    }
     zooming = true;
     freezeGlide();
   });
@@ -170,13 +178,14 @@ function create(): void {
   });
   map.on("dragend", () => { dragging = false; });
   m.on("zoom zoomend", () => {
-    if (!followAnchor || !followZoomPoint || !currentFollow()) return;
-    const offset = m.latLngToContainerPoint(followZoomPoint).subtract(followAnchor);
+    if (!followZoomAnchor || !followZoomPoint || !currentFollow()) return;
+    const offset = m.latLngToContainerPoint(followZoomPoint).subtract(followZoomAnchor);
     if (offset.x || offset.y) m.panBy(offset, { animate: false, noMoveStart: true });
   });
   map.on("zoomend", () => {
     zooming = false;
     followZoomPoint = undefined;
+    followZoomAnchor = undefined;
     freezeGlide();
   });
   me = L.marker([USER.lat, USER.lon], {
@@ -184,7 +193,6 @@ function create(): void {
     interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
   });
   map.on("moveend", sync);
-  m.on("move", () => rememberFollowPoint(m));
   m.on("resize", () => limitZoom(m));
   m.on("moveend", () => {
     if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") island?.returnIfFar(m);
@@ -392,16 +400,19 @@ export function startFollow(id: string): void {
 }
 
 function updateFollowAnchor(m: L.Map): L.Point {
-  const sheet = document.querySelector<HTMLElement>(".sheet")?.offsetHeight ?? 0;
-  const half = m.getSize().divideBy(2);
-  followAnchor = L.point(Math.round(half.x), Math.round(half.y - sheet / 2));
+  const size = m.getSize();
+  const half = size.divideBy(2);
+  followAnchor = L.point(half.x, Math.round(size.y * 0.28));
   return half.subtract(followAnchor);
 }
 
-function rememberFollowPoint(m: L.Map): void {
-  if (followAnchor && currentFollow() && !zooming && !dragging) {
-    followViewPoint = m.containerPointToLatLng(followAnchor);
-  }
+function placeFollowPin(m: L.Map, position: L.LatLngTuple): void {
+  if (!followPin || followPin.hidden || zooming) return;
+  const point = m.layerPointToContainerPoint(m.project(position).subtract(m.getPixelOrigin()));
+  followViewPoint = L.latLng(position);
+  followPinPoint = point;
+  followPin.style.left = `${point.x}px`;
+  followPin.style.top = `${point.y}px`;
 }
 
 /** Le repère suivi est dessiné dans la fenêtre, au-dessus des couches qui se déplacent. */
@@ -422,8 +433,8 @@ function syncFollowPin(): void {
     const bearing = marker.querySelector<HTMLElement>(".va");
     const arrow = followPin.querySelector<HTMLElement>(".va");
     if (bearing && arrow) arrow.style.transform = bearing.style.transform;
-    followPin.style.left = `${followAnchor.x}px`;
-    followPin.style.top = `${followAnchor.y}px`;
+    const vehicle = VEHICLES.get(follow.id);
+    if (map && vehicle) placeFollowPin(map, vehiclePos(vehicle));
   }
   for (const [id, layer] of vehMarkers) {
     layer.getElement()?.classList.toggle("vtracked", !followPin.hidden && id === follow?.id);
@@ -447,9 +458,9 @@ function animateFollow(at: number): void {
   }
 
   const zoom = m.getZoom();
-  const center = m.project(m.getCenter());
+  const center = m.getPixelOrigin().add(m.containerPointToLayerPoint(m.getSize().divideBy(2)));
   if (!followMotion || followMotion.follow !== follow || followMotion.zoom !== zoom) {
-    followMotion = { follow, zoom, at, center, velocity: L.point(0, 0) };
+    followMotion = { follow, zoom, at, center, velocity: L.point(0, 0), lastSync: at, dirty: false };
   }
   const motion = followMotion;
   const elapsed = Math.min(0.05, (at - motion.at) / 1000);
@@ -461,14 +472,28 @@ function animateFollow(at: number): void {
   const speedLimit = (vehicle.m === "ter" ? 160 : vehicle.m === "tram" ? 70 : 60) / (3.6 * metersPerPixel);
   const acceleration = (vehicle.m === "ter" ? 4 : 3) / metersPerPixel;
   const remaining = target.subtract(motion.center);
-  const brakingSpeed = Math.sqrt(acceleration * Math.hypot(remaining.x, remaining.y));
-  const desired = limitMovement(remaining, Math.min(speedLimit, brakingSpeed));
+  const distance = Math.max(0, Math.hypot(remaining.x, remaining.y) - 0.35 / metersPerPixel);
+  const brakingSpeed = Math.sqrt(acceleration * distance);
+  const desired = limitMovement(remaining, Math.min(speedLimit, brakingSpeed, distance));
   const correction = desired.subtract(motion.velocity).multiplyBy(Math.min(1, 4 * elapsed));
   motion.velocity = motion.velocity.add(limitMovement(correction, acceleration * elapsed));
   motion.center = motion.center.add(motion.velocity.multiplyBy(elapsed));
 
-  const offset = motion.center.subtract(center).round();
-  if (offset.x || offset.y) m.panBy(offset, { animate: false, noMoveStart: true });
+  const offset = motion.center.subtract(center);
+  const moved = Math.hypot(offset.x, offset.y) >= 0.02;
+  const pane = m.getPane("mapPane");
+  if (moved && pane) {
+    // Le déplacement commun du fond et des repères garde les fractions de pixel.
+    L.DomUtil.setPosition(pane, L.DomUtil.getPosition(pane).subtract(offset));
+    motion.dirty = true;
+    m.fire("move");
+  }
+  if (motion.dirty && (!moved || at - motion.lastSync >= 250)) {
+    motion.lastSync = at;
+    motion.dirty = false;
+    m.fire("moveend");
+  }
+  placeFollowPin(m, position);
   followFrame = requestAnimationFrame(animateFollow);
 }
 
@@ -559,10 +584,7 @@ function followTick(now: number): void {
     element?.classList.toggle("vfollow", id === f?.id);
   }
   if (map) configureZoom(map);
-  if (map && currentFollow()) {
-    updateFollowAnchor(map);
-    rememberFollowPoint(map);
-  }
+  if (map && currentFollow()) updateFollowAnchor(map);
   syncFollowPin();
   if (!f || !map) return;
   const v = VEHICLES.get(f.id), m = vehMarkers.get(f.id);

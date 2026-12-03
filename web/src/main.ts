@@ -47,8 +47,8 @@ import { POIS, S, STOPS, USER, hooks, project, render, setBikeStation, setPlace,
 import type { PlaceKey } from "./store";
 import type { Filter, Tab } from "./store";
 import {
-  overlayAccount, overlayHelp, overlayWidget, bar, debugBox, depCards, pickDir, stopNotice, stopTabs, trainBoard, header, layerCounts, overlayFavs, overlayLine, overlayMsgs, overlayPoi, overlaySettings, overlayLook, overlayStats, overlayNoel, overlayBikePick, overlayPlaceSet, overlayVehicle, overlayStop, screenHome, favRows, departureBoard, contremarqueInfo, arrivalPicker, plannedBoard,
-  screenLines, screenNearby, screenSearch, screenTrips, whenSheet
+  overlayAbout, overlayAccount, overlayHelp, overlayWidget, bar, debugBox, depCards, pickDir, stopNotice, stopTabs, trainBoard, header, layerCounts, overlayFavs, overlayLine, overlayMsgs, overlayPoi, overlaySettings, overlayLook, overlayStats, overlayNoel, overlayBikePick, overlayPlaceSet, overlayVehicle, overlayStop, screenHome, favRows, departureBoard, contremarqueInfo, arrivalPicker, plannedBoard,
+  screenLines, screenNearby, screenSearch, screenTrips, updateNearbySheet, whenSheet
 } from "./views";
 import { cmpVersion, esc, fold } from "./util";
 import { Capacitor } from "@capacitor/core";
@@ -115,10 +115,10 @@ function draw(): void {
 
   const o = S.overlay;
   const ov0 = !o ? "" : o.k === "search" ? `<div class="overlay">${bar("Recherche")}<main>${screenSearch(true)}</main></div>`
-    : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id, !mapOnly) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
+    : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id, !mapOnly) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "about" ? overlayAbout() : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
 
   // fiche ouverte : c'est une fenêtre (lecteur d'écran) ; l'écran en dessous est mis de côté
-  const side = mapOnly && (o?.k === "settings" || o?.k === "look") ? " settings-panel" : "";
+  const side = mapOnly && (o?.k === "settings" || o?.k === "look" || o?.k === "about") ? " settings-panel" : "";
   const ov = ov0.replace('<div class="overlay"', `<div class="overlay${side}" role="dialog" aria-modal="true" aria-labelledby="ovtitle"`);
   if (o) body = body.replace(/<(main|header)\b/g, '<$1 inert aria-hidden="true"');
   // positions de défilement de toutes les zones (listes, fiches, rangées de catégories…), par écran : voir scroll.ts
@@ -467,7 +467,12 @@ app.addEventListener("click", e => {
     case "syncGtfs": void refreshLocal(); return;
     case "report": if (AUTONOMOUS) { toast("Signalements : Bientôt disponible"); return; } if (S.overlay?.k === "stop") S.overlay.rep = true; break;
     case "whenOk": if (S.trip.whenDraft) S.trip.when = S.trip.whenDraft; S.trip.whenDraft = null; S.trip.sel = 0; break;
-    case "sheet": if (S.swiped) return; S.sheet = S.sheet === 0 ? 1 : S.sheet === 2 ? 1 : 0; break;
+    case "sheet":
+      if (S.swiped) return;
+      S.sheet = S.sheet === 0 ? 1 : S.sheet === 2 ? 1 : 0;
+      updateNearbySheet();
+      if (!S.follow) void loadDeps();
+      return;
     case "msgs": S.overlay = { k: "msgs" }; break;
     case "favs": S.overlay = { k: "favs" }; S.favQ = ""; break;
     case "locate": void locateFromButton(); return;
@@ -478,6 +483,7 @@ app.addEventListener("click", e => {
     case "mapBikes": showOnMap(["velhop", "velopark"], true); return;
     case "mapSearch": S.overlay = { k: "search" }; render(); document.getElementById("sq")?.focus(); return;
     case "prefs": S.overlay = { k: "settings" }; break;
+    case "about": S.overlay = { k: "about" }; break;
     case "look": S.overlay = { k: "look" }; break;
     case "stats": S.overlay = { k: "stats" }; break;
     case "noel": S.overlay = { k: "noel" }; break;
@@ -841,7 +847,13 @@ app.addEventListener("pointerup", e => {
   if (y0 === null) return;
   const dy = e.clientY - y0;
   y0 = null;
-  if (Math.abs(dy) > 24) { S.sheet = (dy < 0 ? Math.min(2, S.sheet + 1) : Math.max(0, S.sheet - 1)) as 0 | 1 | 2; S.swiped = true; setTimeout(() => { S.swiped = false; }, 300); render(); }
+  if (Math.abs(dy) > 24) {
+    S.sheet = (dy < 0 ? Math.min(2, S.sheet + 1) : Math.max(0, S.sheet - 1)) as 0 | 1 | 2;
+    S.swiped = true;
+    setTimeout(() => { S.swiped = false; }, 300);
+    updateNearbySheet();
+    if (!S.follow) void loadDeps();
+  }
 });
 
 let nativeActive = true;

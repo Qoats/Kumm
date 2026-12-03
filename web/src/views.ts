@@ -337,22 +337,43 @@ export const layerCounts = (): Record<Layer, number> => {
   return c;
 };
 
+function nearbySheetLayout(): { height: string; label: string; grip: string; collapsed: boolean } {
+  const collapsed = S.sheet === 0;
+  const height = S.sheet === 2 ? (S.follow ? "64%" : "calc(100% - 132px - var(--safe-top))") : `calc(${collapsed ? "64px" : "42%"} + var(--navh, 0px))`;
+  return { height, label: collapsed ? "Afficher les passages" : "Réduire", grip: ic(collapsed ? "up" : "down"), collapsed };
+}
+
+export function updateNearbySheet(): void {
+  const sheet = document.querySelector<HTMLElement>(".map .sheet");
+  if (!sheet) return;
+  const { height, label, grip, collapsed } = nearbySheetLayout();
+  sheet.style.height = height;
+  sheet.classList.toggle("min", collapsed);
+  const button = sheet.querySelector(".grab");
+  button?.setAttribute("aria-label", label);
+  if (button) button.innerHTML = grip;
+  const heading = sheet.querySelector(".shead");
+  if (collapsed) heading?.setAttribute("data-act", "sheet");
+  else heading?.removeAttribute("data-act");
+  const attribution = document.querySelector<HTMLElement>(".map .osm");
+  if (attribution) attribution.style.bottom = `calc(${height} + 4px)`;
+}
+
 export function screenNearby(mapOnly = false): string {
-  // ouvert en grand : le panneau s'arrête sous la recherche et les filtres, sa poignée reste toujours touchable
-  const h = S.sheet === 2 ? "calc(100% - 132px - var(--safe-top))" : `calc(${S.sheet === 0 ? "64px" : "42%"} + var(--navh, 0px))`;
+  const { height, label, grip, collapsed } = nearbySheetLayout();
   const hasSheet = !mapOnly || !!S.follow;
   const counts = layerCounts();
   const chips = LAYERS.filter(k => !STATIC_SITE || ONLINE_SERVICES || k !== "velhop").map(k => `<button class="lyr ${S.layers[k] ? "on" : ""} ${!CONFIG.USE_MOCK && !counts[k] ? "nodata" : ""}" data-layer="${k}" aria-pressed="${S.layers[k]}">${markerIcon(k, 24)}<span>${KINDS[k].label}</span></button>`).join("");
-  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:${hasSheet ? `calc(${h} + 4px)` : "8px"}">© OpenStreetMap, OpenMapTiles${S.prefs.retroMap ? " · API Géo" : ""}</span>`;
+  const background = `<div id="livemap-slot"></div><span class="osm" style="bottom:${hasSheet ? `calc(${height} + 4px)` : "8px"}">© OpenStreetMap, OpenMapTiles${S.prefs.retroMap ? " · API Géo" : ""}</span>`;
   return `<div class="map">
     ${background}
     <button class="msearch" ${mapOnly ? 'data-act="mapSearch"' : 'data-tab="search"'}>${ic("search")}<span>Choisir une destination</span></button>
     ${mapOnly ? `<button class="map-settings" data-act="prefs" aria-label="Paramètres" title="Paramètres">${ic("gear", 'stroke="currentColor"')}</button>` : ""}
     <div class="layers">${chips}</div>
     ${mapOnly ? "" : `<div class="mapbtns"><div class="tools"><button data-act="prefs" aria-label="Réglages">${ic("gear", 'stroke="currentColor"')}</button><button data-act="locate" aria-label="Me localiser">${ic("target", 'stroke="var(--accent)"')}</button>${S.prefs.retroMap ? `<button data-act="mapIsland" aria-label="Voir l’île entière">${ic("map", 'stroke="currentColor"')}</button>` : ""}</div></div>`}
-    ${hasSheet ? `<div class="sheet${S.sheet === 0 ? " min" : ""}" style="height:${h}">
-      <button class="grab" data-act="sheet" aria-label="${S.sheet === 0 ? "Afficher les passages" : "Réduire"}">${ic(S.sheet === 0 ? "up" : "down")}</button>
-      ${S.follow ? followPanel(S.follow) : `<h2 class="shead"${S.sheet === 0 ? ' data-act="sheet"' : ""}>À proximité</h2>
+    ${hasSheet ? `<div class="sheet${collapsed ? " min" : ""}" style="height:${height}">
+      <button class="grab" data-act="sheet" aria-label="${label}">${grip}</button>
+      ${S.follow ? followPanel(S.follow) : `<h2 class="shead"${collapsed ? ' data-act="sheet"' : ""}>À proximité</h2>
       <div class="seg pills">
         <button data-f="all" class="${S.filter === "all" ? "on" : ""}">Tout</button>
         <button data-f="tram" class="${S.filter === "tram" ? "on" : ""}">${ic("tram")}Tram</button>
@@ -1199,26 +1220,31 @@ const CTS_DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone:
 export function overlaySettings(): string {
   const p = S.prefs;
   const t = THEMES.find(x => x.id === p.theme), u = UIS.find(x => x.id === p.ui);
-  const ctsDate = Date.parse(LOCAL_STATUS.cts?.modified ?? "");
-  const ctsDateLabel = Number.isFinite(ctsDate) ? CTS_DATE.format(ctsDate) : "indisponible";
   return `<div class="overlay">${bar("Réglages")}<main><div class="pad">
     <div class="sub" style="margin-top:4px">Affichage</div>
     <button class="look-link" data-act="look"><span><b>Apparence</b><small>${esc(t?.label ?? "")} · ${esc(u?.label ?? "")}</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
     <div class="sub">Accessibilité</div>
     <button class="row-switch" data-stepfree="1" role="switch" aria-checked="${!!p.stepFree}"><span>Itinéraires sans escaliers<br><small style="color:var(--mute)">Ascenseurs et rampes pour les correspondances ; les ascenseurs en panne sont signalés sur la fiche des stations</small></span><span class="switch ${p.stepFree ? "on" : ""}"></span></button>
+    <button class="look-link" data-act="about"><span><b>À propos</b><small>Version, sources des données et contact</small></span>${ic("chev", 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}</button>
     ${STATIC_SITE ? "" : `<div class="sub">Alertes trafic</div>
     <button class="row-switch" data-alerts="toggle" ${CONFIG.CTS_TRAFFIC ? "" : "disabled"}><span>Me prévenir des perturbations<br><small style="color:var(--mute)">${!CONFIG.CTS_TRAFFIC ? "Bientôt disponible" : NATIVE && !PUSH_READY ? "Indisponible dans cette version de l'application" : "Une notification pour chaque nouvel incident sur les lignes suivies"}</small></span><span class="switch ${S.alerts.enabled ? "on" : ""}"></span></button>
     ${CONFIG.CTS_TRAFFIC && S.alerts.enabled ? alertSettings() : ""}`}
-    <div class="sub">À propos</div>
+    ${NATIVE || STATIC_SITE ? "" : `<a class="ghost" href="/deconnexion" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Se déconnecter</a>`}
+  </div></main></div>`;
+}
+
+export function overlayAbout(): string {
+  const ctsDate = Date.parse(LOCAL_STATUS.cts?.modified ?? "");
+  const ctsDateLabel = Number.isFinite(ctsDate) ? CTS_DATE.format(ctsDate) : "indisponible";
+  return `<div class="overlay">${bar("À propos", "prefs")}<main><div class="pad">
     <div class="box" style="display:block"><div class="about"><img src="/favicon.svg" width="52" height="52" alt=""><div><b>Kumm · version ${VERSION}</b><div class="src" style="margin-top:2px">Transports de Strasbourg</div></div></div>
       <div class="src">Horaires théoriques et arrêts : CTS / Eurométropole de Strasbourg · Licence Ouverte 2.0 <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts" target="_blank" rel="noopener noreferrer">Source</a><br>
       ${AUTONOMOUS ? `Dernière mise à jour des horaires théoriques CTS : ${ctsDateLabel}<br>` : ""}
       Temps réel des bus et trams : <a href="https://www.cts-strasbourg.eu/fr/open-data/index.html" target="_blank" rel="noopener noreferrer">Compagnie des Transports Strasbourgeois (CTS Open Data)</a>${lastCtsDepartureUpdate ? ` · Dernière mise à jour le ${CTS_UPDATED.format(lastCtsDepartureUpdate)}` : ""}.<br>
       Le signal à côté des minutes indique un passage suivi en temps réel. En l’absence de données en direct, Kumm affiche les horaires théoriques disponibles.<br>
       Parkings relais et places : Eurométropole de Strasbourg (open data, Licence Ouverte)<br>${STATIC_SITE ? "" : "Vélhop : flux GBFS nextbike / Eurométropole<br>"}Véloparks : CTS et Strasbourg Mobilités<br>Cartes et marche à pied : © contributeurs OpenStreetMap<br>Fond de carte : OpenFreeMap, © OpenMapTiles<br>Adresses : ${AUTONOMOUS ? '<a href="https://data.strasbourg.eu/explore/dataset/referentiel_adresse_eurometrostras/information/" target="_blank" rel="noopener noreferrer">Ville et Eurométropole de Strasbourg</a> · Licence Ouverte 2.0 · ' : ""}Base Adresse Nationale<br>Trajets : ${AUTONOMOUS ? "calcul local sur GTFS CTS / SNCF" : "Transitous (MOTIS)"}<br>Stations de tram : plan CartoMetro<br>Trains TER (gares, horaires théoriques) : SNCF open data ; voies ferrées : © contributeurs OpenStreetMap<br>Météo : Open-Meteo (CC BY 4.0)<br>Application indépendante, non affiliée à la CTS, à la SNCF ni à l’Eurométropole</div>
-      <div class="src" style="margin-top:10px"><a href="https://kumm.fr/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="https://kumm.fr/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></div></div>
+      <div class="src" style="margin-top:10px"><a href="mailto:${KUMM_CONTACT}">Contacter Kumm</a> · <a href="https://kumm.fr/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="https://kumm.fr/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></div></div>
     ${STATIC_SITE ? `<a href="https://github.com/Qoats/Kumm/releases" target="_blank" rel="noopener">Télécharger l’application Android (GitHub)</a>` : ""}
-    ${NATIVE || STATIC_SITE ? "" : `<a class="ghost" href="/deconnexion" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Se déconnecter</a>`}
   </div></main></div>`;
 }
 

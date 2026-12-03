@@ -97,7 +97,7 @@ function stabilizeVectorPan(layer: L.MaplibreGL, map: L.Map, tracking: () => boo
       const center = map.getCenter();
       const place = () => {
         cancel = undefined;
-        const corner = map.latLngToLayerPoint(center).subtract(half).round();
+        const corner = map.project(center).subtract(map.getPixelOrigin()).subtract(half);
         L.DomUtil.setPosition(layer.getContainer(), corner);
       };
       cancel = () => { vector.off("render", place); cancel = undefined; };
