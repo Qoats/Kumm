@@ -55,7 +55,7 @@ export class RetroIsland extends L.Layer {
           <path data-shore class="retro-shore-sand"/>
         </g>
       </g>
-      <rect data-surface fill="url(#retro-clouds)"/>`;
+      <rect class="retro-cloud-cover" data-surface fill="url(#retro-clouds)"/>`;
     this.curtain.className = "retro-curtain";
     this.curtain.hidden = true;
     this.curtain.setAttribute("aria-hidden", "true");
@@ -146,7 +146,10 @@ export class RetroIsland extends L.Layer {
     }).join("") + "Z").join("");
     // Les motifs suivent les coordonnées de la carte, et débordent légèrement pendant le glissement.
     const origin = map.project(map.containerPointToLatLng([0, 0]));
-    const scale = Math.max(0.7, Math.min(1.6, map.getZoomScale(map.getZoom(), 11)));
+    const zoom = map.getZoom();
+    const scale = Math.max(0.7, Math.min(1.6, map.getZoomScale(zoom, 11)));
+    const cloudOpacity = Math.max(0, Math.min(1, (17 - zoom) / 6));
+    this.svg.querySelector(".retro-cloud-cover")?.setAttribute("opacity", String(cloudOpacity));
     for (const [id, w, h] of [["retro-water", 72, 52], ["retro-clouds", 600, 456]] as const) {
       const x = -origin.x % (w * scale), y = -origin.y % (h * scale);
       this.svg.querySelector(`#${id}`)?.setAttribute("patternTransform", `translate(${x} ${y}) scale(${scale})`);
