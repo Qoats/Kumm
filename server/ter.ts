@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TER_POLL_S } from "./config.js";
 import { DAY, dayBase, daysAround, eachRow, ymd, zipEntries } from "./gtfs.js";
-import { TER_STATIONS, TER_TRIP_PREFIX } from "../shared/ter.js";
+import { isTerInScope, terStopUic as uicOf, TER_STATIONS, TER_TRIP_PREFIX } from "../shared/ter.js";
 import type { TrainDeparture } from "../shared/ter.js";
 import type { Course } from "./realtime.js";
 
@@ -41,27 +41,10 @@ let followed: { uic: string; name: string; lat: number; lon: number }[] = TER_ST
 export const followedStations = (): { uic: string; name: string; lat: number; lon: number }[] => followed;
 export const isFollowedStation = (uic: string): boolean => EMS.has(uic);
 
-/** Contour simplifié de la région Grand Est (longitude, latitude), au kilomètre près : suffit à trier les gares */
-const GRAND_EST: [number, number][] = [
-  [4.05, 49.97], [4.85, 50.17], [4.97, 49.80], [5.40, 49.62], [5.82, 49.55], [6.37, 49.47], [6.74, 49.17], [7.05, 49.12],
-  [7.38, 49.17], [7.63, 49.07], [8.23, 48.97], [7.80, 48.55], [7.58, 48.10], [7.52, 47.66], [7.55, 47.55], [7.35, 47.43],
-  [7.13, 47.49], [6.85, 47.82], [6.40, 47.95], [5.90, 47.80], [5.25, 47.58], [4.85, 47.70], [4.30, 47.85], [3.75, 48.10],
-  [3.40, 48.37], [3.48, 48.80], [3.65, 49.05], [3.85, 49.40]
-];
-function inGrandEst(lon: number, lat: number): boolean {
-  let inside = false;
-  for (let i = 0, j = GRAND_EST.length - 1; i < GRAND_EST.length; j = i++) {
-    const [xi, yi] = GRAND_EST[i], [xj, yj] = GRAND_EST[j];
-    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 /** « STRASBOURG-MULHOUSE » → « Strasbourg-Mulhouse » (certains noms de lignes SNCF sont en capitales) */
 const softCaps = (t: string): string =>
   (t.match(/\p{Lu}/gu) ?? []).length < (t.match(/\p{L}/gu) ?? []).length * 0.7 ? t : t.toLowerCase().replace(/(^|[\s\-'(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Via|Sur|Les|La|Le|De|Des|Du)\b/g, w => w.toLowerCase());
 const secs = (t: string): number => { const [h, m, s] = t.split(":").map(Number); return h * 3600 + m * 60 + (s || 0); };
-const uicOf = (stopId: string): string => /(\d{8})$/.exec(stopId)?.[1] ?? "";
 
 /** Garde les trains TER qui desservent une gare suivie (Eurométropole, lignes de Lauterbourg et de Paris) entre hier et dans une semaine */
 async function parseGtfs(buf: Buffer, now: number): Promise<void> {
@@ -74,7 +57,7 @@ async function parseGtfs(buf: Buffer, now: number): Promise<void> {
     allStations.set(uicOf(id), { name: r[c["stop_name"]], lat: Number(r[c["stop_lat"]]), lon: Number(r[c["stop_lon"]]) });
   });
   // toutes les gares TER du Grand Est sont suivies (noms de shared/ter.ts gardés pour les autres)
-  for (const [uic, p] of allStations) if (!EMS.has(uic) && inGrandEst(p.lon, p.lat)) { EMS.add(uic); followed.push({ uic, ...p }); }
+  for (const [uic, p] of allStations) if (!EMS.has(uic) && isTerInScope(uic, p.lon, p.lat)) { EMS.add(uic); followed.push({ uic, ...p }); }
   const dates = new Map<string, string[]>();
   await eachRow(buf, entries, "calendar_dates.txt", (r, c) => {
     const d = r[c["date"]];

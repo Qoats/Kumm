@@ -83,6 +83,29 @@ export const TER_STATIONS_PARIS: TerStation[] = [
 /** Toutes les gares TER connues de Kumm (fiche et départs) */
 export const TER_STATIONS: TerStation[] = [...TER_STATIONS_EMS, ...TER_STATIONS_PARIS];
 
+const KNOWN_UICS = new Set(TER_STATIONS.map(s => s.uic));
+
+/** Contour simplifié du Grand Est, commun au serveur et aux horaires locaux. */
+const GRAND_EST: [number, number][] = [
+  [4.05, 49.97], [4.85, 50.17], [4.97, 49.80], [5.40, 49.62], [5.82, 49.55], [6.37, 49.47], [6.74, 49.17], [7.05, 49.12],
+  [7.38, 49.17], [7.63, 49.07], [8.23, 48.97], [7.80, 48.55], [7.58, 48.10], [7.52, 47.66], [7.55, 47.55], [7.35, 47.43],
+  [7.13, 47.49], [6.85, 47.82], [6.40, 47.95], [5.90, 47.80], [5.25, 47.58], [4.85, 47.70], [4.30, 47.85], [3.75, 48.10],
+  [3.40, 48.37], [3.48, 48.80], [3.65, 49.05], [3.85, 49.40]
+];
+
+export const terStopUic = (stopId: string): string => /(?:^|\D)(\d{8})$/.exec(stopId)?.[1] ?? "";
+
+export function isTerInScope(uic: string, lon: number, lat: number): boolean {
+  if (!uic) return false;
+  if (KNOWN_UICS.has(uic)) return true;
+  let inside = false;
+  for (let i = 0, j = GRAND_EST.length - 1; i < GRAND_EST.length; j = i++) {
+    const [xi, yi] = GRAND_EST[i], [xj, yj] = GRAND_EST[j];
+    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 /** Gares où l'on peut voyager en TER avec un abonnement CTS (carte Badgéo) et la contremarque TER :
     les 13 gares de l'Eurométropole, en tête de la liste ci-dessus (sans la ligne vers Kehl) */
 export const CONTREMARQUE_TER = new Set(TER_STATIONS_EMS.slice(0, 13).map(s => s.uic));

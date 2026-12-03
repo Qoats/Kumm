@@ -3,6 +3,7 @@ import { planLocal } from "./local-planner";
 import { createSchedule } from "./local-schedule";
 import { buildChains, vehiclesAt } from "./local-vehicles";
 import type { LocalCourse } from "./local-vehicles";
+import { terStopUic } from "../../shared/ter";
 const feeds = { cts: createSchedule(), ter: createSchedule(true) };
 type Source = keyof typeof feeds;
 interface Saved { bytes: Uint8Array; checked: number; etag?: string; modified?: string; revision: string }
@@ -26,7 +27,6 @@ const ready = Promise.all((Object.keys(feeds) as Source[]).map(async s => {
   const v = await stored(s); if (v) { try { await feeds[s].load(v.bytes); state[s] = v; } catch (e) { console.warn("Archive locale illisible", s, e); } }
 }));
 const chainCache = new WeakMap<object, Map<string, LocalCourse>>();
-const uic = (id: string): string => id.match(/\d{8}/)?.[0] ?? id;
 async function request(path: string): Promise<unknown> {
   const u = new URL(path, "https://localhost"), p = u.pathname.replace(/^\/api/, ""), q = u.searchParams;
   const c = feeds.cts, t = feeds.ter, at = Number(q.get("at")) || Date.now();
@@ -60,10 +60,13 @@ async function request(path: string): Promise<unknown> {
   if (p === "/quay-modes") return c.scheduledQuayModes();
   if (p === "/line-route") return c.scheduledLineRoute(q.get("line") ?? "");
   const stations = t.scheduledStops().StopPointsDelivery.AnnotatedStopPointRef;
-  if (p === "/ter-stations") return { items: [...new Map(stations.map(s => [uic(s.StopPointRef), { uic: uic(s.StopPointRef), name: s.StopName, lat: s.Location!.Latitude, lon: s.Location!.Longitude }])).values()] };
+  if (p === "/ter-stations") return { items: [...new Map(stations.map(s => {
+    const uic = terStopUic(s.StopPointRef);
+    return [uic, { uic, name: s.StopName, lat: s.Location!.Latitude, lon: s.Location!.Longitude }];
+  })).values()] };
   if (p === "/trains") {
     if (!state.ter) throw Error("Données TER non téléchargées");
-    const refs = stations.filter(s => uic(s.StopPointRef) === q.get("gare")).map(s => s.StopPointRef);
+    const refs = stations.filter(s => terStopUic(s.StopPointRef) === q.get("gare")).map(s => s.StopPointRef);
     return { trains: t.scheduledVisits(refs, at, 120).map(v => ({ t: v.time, dest: v.dest, aim: v.time, num: v.num, route: v.route })) };
   }
   if (p === "/geo/stoptimes") {

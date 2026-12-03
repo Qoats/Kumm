@@ -48,6 +48,26 @@ test('local calendars, exceptions, previous service day, aliases and boarding ru
   assert.equal(f.scheduledStops().StopPointsDelivery.AnnotatedStopPointRef.length,2);
   assert.ok(f.scheduledDepartures('ABC',time('2026-11-17T11:00:00+01:00')).ServiceDelivery.StopMonitoringDelivery[0].MonitoredStopVisit.every(v => !('ExpectedDepartureTime' in v.MonitoredVehicleJourney.MonitoredCall)));
 });
+test('local TER keeps regional trains and the Paris–Strasbourg corridor from the national archive', async () => {
+  const railStop = uic => `StopPoint:OCETrain TER-${uic}`;
+  const strasbourg = railStop('87212027'), paris = railStop('87113001');
+  const marseille = railStop('87751008'), nice = railStop('87756056');
+  const ter = createSchedule(true);
+  const archive = zipSync(Object.fromEntries(Object.entries({
+    ...files,
+    'routes.txt': 'route_id,route_short_name,route_long_name,route_type\nr,TER,Test,2',
+    'stops.txt': ['stop_id,stop_name,stop_lat,stop_lon', `${strasbourg},Strasbourg,48.58,7.73`, `${paris},Paris Est,48.87,2.35`, `${marseille},Marseille,43.30,5.38`, `${nice},Nice,43.70,7.26`].join('\n'),
+    'trips.txt': 'route_id,service_id,trip_id,trip_headsign,direction_id\nr,w,alsace,100,0\nr,w,sud,200,0',
+    'stop_times.txt': ['trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type', `alsace,12:00:00,12:00:00,${paris},1,0`, `alsace,14:00:00,14:00:00,${strasbourg},2,0`, `sud,12:00:00,12:00:00,${marseille},1,0`, `sud,14:00:00,14:00:00,${nice},2,0`].join('\n')
+  }).map(([name, text]) => [name, strToU8(text)])));
+  await ter.load(archive);
+  const at = time('2026-11-18T12:15:00+01:00');
+  assert.deepEqual(ter.scheduledStops().StopPointsDelivery.AnnotatedStopPointRef.map(s => s.StopPointRef), [strasbourg, paris]);
+  assert.deepEqual(ter.scheduledCourses(at).courses.map(c => c.num), ['100']);
+  assert.equal(ter.scheduledCourses(at).stopPos.has(marseille), false);
+  assert.deepEqual(ter.scheduledVisits([marseille], at, 10), []);
+});
+
 test('GTFS noon minus twelve hours on both DST transitions', async () => {
   const f = createSchedule(); await f.load(archive);
   // 24:10 on the service day ending after the clock change.

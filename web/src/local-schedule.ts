@@ -1,5 +1,6 @@
 import { unzipSync, Unzip, UnzipInflate } from "fflate";
 import type { AnnotatedStopPoint, SiriStopMonitoring } from "../../shared/cts-api";
+import { isTerInScope, terStopUic } from "../../shared/ter";
 interface WidgetVisit { time: number; line: string; dest: string; rt: boolean; stopName: string; num: string; route: string }
 interface LineRoute { dest: string; from: string; codes: string[]; names: string[]; share: number }
 interface Course { id: string; line: string; dest: string; mode: string; realTime: boolean; aimed: number; dir: string; num?: string; calls: { code: string; name: string; arr: number; dep: number; board: boolean; alight: boolean }[] }
@@ -140,6 +141,7 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
       name: r[c["stop_name"]], lat, lon, lines: new Set()
     });
   });
+  const regionalStops = railway ? new Set([...stopById.values()].filter(s => isTerInScope(terStopUic(s.id), s.lon, s.lat))) : null;
   await read("trips.txt", (r, c) => {
     const id = r[c["trip_id"]], route = routes.get(r[c["route_id"]]), s = services.get(r[c["service_id"]]);
     if (route && s) trips.set(id, { id, route, service: s, dest: railway ? "" : r[c["trip_headsign"]], num: railway ? r[c["trip_headsign"]] : "", direction: r[c["direction_id"]], calls: [] });
@@ -152,8 +154,10 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
     const arr = seconds(r[c["arrival_time"]] || r[c["departure_time"]] || "");
     if (!Number.isFinite(dep) || !Number.isFinite(arr)) return;
     trip.calls.push({ stop, seq: Number(r[c["stop_sequence"]]), arr, dep, board: r[c["pickup_type"]] !== "1", alight: r[c["drop_off_type"]] !== "1", dest: r[c["stop_headsign"]] });
-    stop.lines.add(trip.route.code);
-    lookback = Math.max(lookback, Math.floor(dep / 86400));
+    if (!regionalStops) {
+      stop.lines.add(trip.route.code);
+      lookback = Math.max(lookback, Math.floor(dep / 86400));
+    }
   });
 
   const byStop = new Map<Stop, Visit[]>();
@@ -162,7 +166,11 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
   for (const [id, trip] of trips) {
     if (background && ++processed % 512 === 0) await yieldWorker();
     trip.calls.sort((a, b) => a.seq - b.seq);
-    if (trip.calls.length < 2) { trips.delete(id); continue; }
+    if (trip.calls.length < 2 || (regionalStops && !trip.calls.some(call => regionalStops.has(call.stop)))) { trips.delete(id); continue; }
+    if (regionalStops) for (const { stop, dep } of trip.calls) {
+      stop.lines.add(trip.route.code);
+      lookback = Math.max(lookback, Math.floor(dep / 86400));
+    }
     trip.dest ||= trip.calls.at(-1)!.stop.name;
     const direction = trip.route.code + "|" + (trip.direction || trip.dest);
     const signature = trip.calls.map(c => c.stop.id).join(" ");
@@ -195,20 +203,24 @@ async function parse(buf: Uint8Array, background: boolean): Promise<Feed> {
   }
 
   const aliases: Feed["aliases"] = new Map(), positions: Feed["positions"] = new Map();
-  const stops = [...stopById.values()].filter(s => s.lines.size > 0).map(s => {
+  const stops: Feed["stops"] = [];
+  for (const s of stopById.values()) {
+    if (!s.lines.size) continue;
+    // Les arrêts hors périmètre restent utilisables pour situer les trains régionaux qui les traversent.
+    positions.set(s.id, { lat: s.lat, lon: s.lon });
+    if (regionalStops && !regionalStops.has(s)) continue;
     for (const a of new Set([s.id, s.code, s.parent])) {
       const group = aliases.get(a) ?? [];
       group.push(s);
       aliases.set(a, group);
     }
-    positions.set(s.id, { lat: s.lat, lon: s.lon });
-    return {
+    stops.push({
       StopPointRef: s.id, StopName: s.name, Lines: [...s.lines],
       Location: { Latitude: s.lat, Longitude: s.lon },
       Extension: { StopCode: s.id, LogicalStopCode: s.parent, GtfsStopCode: s.code }
-    };
-  });
-  if (!stops.length || !variants.size || !byStop.size) throw new Error("Flux CTS sans arrêts ni horaires exploitables");
+    });
+  }
+  if (!stops.length || !variants.size || !byStop.size) throw new Error(railway ? "Flux TER sans horaires exploitables dans le périmètre de Kumm" : "Flux CTS sans arrêts ni horaires exploitables");
   return { routes, stops, aliases, byStop, trips, positions, variants, lookback };
 }
 
