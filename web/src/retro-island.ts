@@ -88,14 +88,18 @@ export class RetroIsland extends L.Layer {
   private schedule = ({ target }: L.LeafletEvent): void => this.refresh(target as L.Map);
   private update = ({ target }: L.LeafletEvent): void => this.draw(target as L.Map);
 
-  async returnIfFar(map: L.Map): Promise<void> {
+  returnIfFar(map: L.Map): void {
     if (this.travel || !this.svg.isConnected || returnBounds.contains(map.getCenter())) return;
-    const recenter = () => {
+    void this.cover(() => {
       map.setView(this.returnPoint(), Math.max(14, Math.min(16, map.getZoom())), { animate: false });
       this.draw(map);
-    };
+    });
+  }
+
+  async cover(move: () => void): Promise<void> {
+    this.travel?.abort();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      recenter();
+      move();
       return;
     }
 
@@ -112,15 +116,17 @@ export class RetroIsland extends L.Layer {
     try {
       await animation.finished;
       if (travel.signal.aborted) return;
-      recenter();
+      move();
       animation.reverse();
       await animation.finished;
     } catch (error) {
       if (!travel.signal.aborted) throw error;
     } finally {
       animation.cancel();
-      this.curtain.hidden = true;
-      this.travel = undefined;
+      if (this.travel === travel) {
+        this.curtain.hidden = true;
+        this.travel = undefined;
+      }
     }
   }
 

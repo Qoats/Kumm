@@ -28,6 +28,7 @@ let markers: L.LayerGroup | null = null;
 let vehLayer: L.LayerGroup | null = null;
 const vehMarkers = new Map<string, L.Marker>();
 let followAnchor: L.Point | undefined;
+let followJump: typeof S.follow = null;
 let vehTimer = 0;
 let me: L.Marker | null = null;
 let lastKey = "";
@@ -152,7 +153,7 @@ function create(): void {
   m.on("move", () => placeFollowMarker(m));
   m.on("resize", () => limitZoom(m));
   m.on("moveend", () => {
-    if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") void island?.returnIfFar(m);
+    if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") island?.returnIfFar(m);
   });
   map.on("click", e => {
     if (!vectorStops || (baseRetro && !onIsland(e.latlng.lat, e.latlng.lng))) return;
@@ -420,16 +421,26 @@ function followCenter(m: L.Map, position: L.LatLngTuple, zoom = m.getZoom()): L.
 /** Une seule animation déplace la carte et maintient le repère au même pixel. */
 function placeFollowMarker(m: L.Map): void {
   const follow = S.follow;
-  if (!followAnchor || !follow || follow.paused || zooming || dragging) return;
+  if (!followAnchor || !follow || follow === followJump || follow.paused || zooming || dragging) return;
   vehMarkers.get(follow.id)?.setLatLng(m.containerPointToLatLng(followAnchor));
 }
 
 function focusFollow(vehicle: Vehicle): void {
-  if (!map) return;
-  const zoom = Math.max(map.getZoom(), 16);
-  const center = followCenter(map, vehiclePos(vehicle), zoom);
-  map.setView(center, zoom, { animate: false });
-  syncVehicles();
+  const m = map, follow = S.follow;
+  if (!m || !follow) return;
+  const move = () => {
+    if (followJump === follow) followJump = null;
+    const current = VEHICLES.get(follow.id);
+    if (!current || S.follow !== follow || follow.paused || S.tab !== "nearby") return;
+    const zoom = Math.max(m.getZoom(), 16);
+    const center = followCenter(m, vehiclePos(current), zoom);
+    m.setView(center, zoom, { animate: false });
+    syncVehicles();
+  };
+  if (baseRetro && island && !m.getBounds().contains(vehiclePos(vehicle))) {
+    followJump = follow;
+    void island.cover(move).finally(() => { if (followJump === follow) followJump = null; });
+  } else move();
 }
 
 export function showIsland(): void {
@@ -487,7 +498,7 @@ function followTick(now: number): void {
     S.follow = null; render(); toast("Le véhicule a terminé son trajet");
     return;
   }
-  if (m && !f.paused) {
+  if (m && !f.paused && f !== followJump) {
     const center = followCenter(map, vehiclePos(v, now));
     const offset = map.latLngToContainerPoint(center).subtract(map.getSize().divideBy(2));
     placeFollowMarker(map);
