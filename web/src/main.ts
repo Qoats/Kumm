@@ -47,7 +47,7 @@ import { POIS, S, STOPS, USER, hooks, project, render, setBikeStation, setPlace,
 import type { PlaceKey } from "./store";
 import type { Filter, Tab } from "./store";
 import {
-  overlayAccount, overlayHelp, overlayWidget, debugBox, depCards, pickDir, stopNotice, stopTabs, trainBoard, header, layerCounts, overlayFavs, overlayLine, overlayMsgs, overlayPoi, overlaySettings, overlayLook, overlayStats, overlayNoel, overlayBikePick, overlayPlaceSet, overlayVehicle, overlayStop, screenHome, favRows, departureBoard, contremarqueInfo, arrivalPicker, plannedBoard,
+  overlayAccount, overlayHelp, overlayWidget, bar, debugBox, depCards, pickDir, stopNotice, stopTabs, trainBoard, header, layerCounts, overlayFavs, overlayLine, overlayMsgs, overlayPoi, overlaySettings, overlayLook, overlayStats, overlayNoel, overlayBikePick, overlayPlaceSet, overlayVehicle, overlayStop, screenHome, favRows, departureBoard, contremarqueInfo, arrivalPicker, plannedBoard,
   screenLines, screenNearby, screenSearch, screenTrips, whenSheet
 } from "./views";
 import { cmpVersion, esc, fold } from "./util";
@@ -66,7 +66,7 @@ import { startNav } from "./nav";
 import { refreshVehicles } from "./vehicles";
 import { hideSplash } from "./splash";
 import { configureWidget, initWidgets, stopConfig, syncWidgets } from "./widgets";
-import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, startFollow } from "./livemap";
+import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, showAddressOnMap, startFollow } from "./livemap";
 import { CAN_UPDATE, PLAY_URL, checkUpdate, installUpdate, updateView } from "./update";
 import { forgetScroll, restoreScroll, saveScroll } from "./scroll";
 import { stopJourney } from "./journey";
@@ -114,10 +114,12 @@ function draw(): void {
   else body = `<main><h1 class="sr">Itinéraire</h1>${screenTrips()}</main>`;
 
   const o = S.overlay;
-  const ov0 = !o ? "" : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id, !mapOnly) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
+  const ov0 = !o ? "" : o.k === "search" ? `<div class="overlay">${bar("Recherche")}<main>${screenSearch(true)}</main></div>`
+    : o.k === "line" ? overlayLine(o.id) : o.k === "stop" ? overlayStop(o.id, !mapOnly) : o.k === "poi" ? overlayPoi(o.id) : o.k === "veh" ? overlayVehicle(o.id) : o.k === "settings" ? overlaySettings() : o.k === "look" ? overlayLook() : o.k === "stats" ? overlayStats() : o.k === "noel" ? overlayNoel() : o.k === "bikepick" ? overlayBikePick() : o.k === "placeset" ? overlayPlaceSet(o.which) : o.k === "msgs" ? overlayMsgs() : o.k === "account" ? overlayAccount() : o.k === "help" ? overlayHelp() : o.k === "widget" ? overlayWidget() : overlayFavs();
 
   // fiche ouverte : c'est une fenêtre (lecteur d'écran) ; l'écran en dessous est mis de côté
-  const ov = ov0.replace('<div class="overlay"', '<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ovtitle"');
+  const side = mapOnly && (o?.k === "settings" || o?.k === "look") ? " settings-panel" : "";
+  const ov = ov0.replace('<div class="overlay"', `<div class="overlay${side}" role="dialog" aria-modal="true" aria-labelledby="ovtitle"`);
   if (o) body = body.replace(/<(main|header)\b/g, '<$1 inert aria-hidden="true"');
   // positions de défilement de toutes les zones (listes, fiches, rangées de catégories…), par écran : voir scroll.ts
   const screen = o ? `${t}|${o.k}:${"id" in o ? String(o.id) : ""}` : t;
@@ -428,6 +430,7 @@ app.addEventListener("click", e => {
     const [kind, ref] = [d.goto.slice(0, d.goto.indexOf(":")), d.goto.slice(d.goto.indexOf(":") + 1)];
     const s = kind === "stop" ? stopById(ref) : undefined, a = kind === "addr" ? S.searchAddr?.items[Number(ref)] : undefined;
     if (s) openTrip({ label: s.name, lat: s.lat, lon: s.lon, stop: s });
+    else if (a && S.overlay?.k === "search") showAddressOnMap(a);
     else if (a) openTrip(a);
     return;
   }
@@ -473,6 +476,7 @@ app.addEventListener("click", e => {
     case "help": S.overlay = { k: "help" }; break;
     case "mapParkings": showOnMap(["pr"]); return;
     case "mapBikes": showOnMap(["velhop", "velopark"], true); return;
+    case "mapSearch": S.overlay = { k: "search" }; render(); document.getElementById("sq")?.focus(); return;
     case "prefs": S.overlay = { k: "settings" }; break;
     case "look": S.overlay = { k: "look" }; break;
     case "stats": S.overlay = { k: "stats" }; break;

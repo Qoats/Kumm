@@ -36,6 +36,7 @@ let followFrame = 0;
 let followMotion: { follow: NonNullable<typeof S.follow>; zoom: number; at: number; center: L.Point; velocity: L.Point } | undefined;
 let vehTimer = 0;
 let me: L.Marker | null = null;
+let destination: L.CircleMarker | undefined;
 let lastKey = "";
 let lastUser = "";
 let centered = false;
@@ -500,6 +501,23 @@ export function showIsland(): void {
   render();
   map.fitBounds(islandBounds, { ...islandPadding, maxZoom: 13, animate: false });
   island?.refresh(map);
+}
+
+export function showAddressOnMap(place: { lat: number; lon: number; label: string }): void {
+  if (!map) return;
+  S.overlay = null;
+  S.follow = null;
+  S.sheet = 0;
+  render();
+  const point: L.LatLngTuple = [place.lat, place.lon];
+  destination?.remove();
+  const label = document.createElement("span");
+  label.textContent = place.label;
+  destination = L.circleMarker(point, {
+    radius: 8, color: "#fff", weight: 3, fillColor: "#C8333B", fillOpacity: 1
+  }).addTo(map).bindTooltip(label, { direction: "top" });
+  map.setView(point, Math.max(map.getZoom(), 17), { animate: false });
+  destination.openTooltip();
 }
 
 /**
