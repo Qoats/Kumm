@@ -476,7 +476,8 @@ a.box{text-decoration:none;color:inherit}
 .wck svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .stalenote{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--chip);color:var(--mute);font-size:13.5px;font-weight:700;text-align:center}
 /* véhicule suivi sur la carte : repère mis en avant, panneau à sa place */
-.vfollow{z-index:2000!important}
+.leaflet-marker-icon.vfollow{z-index:2000!important}
+.map-follow-pin{position:absolute;z-index:700;pointer-events:none;transform:translate(-50%,-50%)}
 .vfollow .veh{transform:scale(1.25)}
 .vfollow .veh .vb{box-shadow:0 0 0 4px rgba(255,255,255,.65),0 2px 8px rgba(0,0,0,.5)}
 .fhead{display:flex;align-items:center;gap:12px;padding:2px 16px 12px}
@@ -506,6 +507,7 @@ a.box{text-decoration:none;color:inherit}
 @keyframes ridepulse{70%{box-shadow:0 0 0 8px rgba(30,158,87,0)}100%{box-shadow:0 0 0 0 rgba(30,158,87,0)}}
 .fshared{display:flex;align-items:center;gap:8px;margin:0 14px 10px;font-size:13.5px;font-weight:700;color:var(--accent-ink)}
 .vstall .veh .vb{box-shadow:0 0 0 3px #E53935,0 1px 4px rgba(0,0,0,.45);animation:vstall 1.6s ease-in-out infinite}
+.map-follow-pin.vstall .veh .vb{animation:none}
 @keyframes vstall{50%{box-shadow:0 0 0 6px rgba(229,57,53,.35),0 1px 4px rgba(0,0,0,.45)}}
 @media (prefers-reduced-motion:reduce){.vstall .veh .vb{animation:none}}
 .fstall{margin:0 14px 10px;padding:10px 12px;border-radius:14px;background:rgba(229,57,53,.12);border:1px solid rgba(229,57,53,.45)}
@@ -532,7 +534,7 @@ body:has(#navlayer) .jbanner{top:calc(var(--safe-top) + 100px);max-width:496px;m
 .jbanner.wrap .jb-t,.jbanner.wrap .jb-in{white-space:normal;line-height:1.3}
 /* véhicules sur la carte : glissent d'une position à l'autre (placées chaque seconde), sauf pendant un zoom */
 .leaflet-marker-icon.vm{transition:transform 1s linear}
-.leaflet-marker-icon.vm.vtracked,
+.leaflet-marker-icon.vm.vtracked{visibility:hidden;transition:none}
 .leaflet-container.vfreeze .leaflet-marker-icon.vm{transition:none}
 
 /* ============================================================

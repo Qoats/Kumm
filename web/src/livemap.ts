@@ -28,6 +28,9 @@ let markers: L.LayerGroup | null = null;
 let vehLayer: L.LayerGroup | null = null;
 const vehMarkers = new Map<string, L.Marker>();
 let followAnchor: L.Point | undefined;
+let followPin: HTMLDivElement | undefined;
+let followViewPoint: L.LatLng | undefined;
+let followZoomPoint: L.LatLng | undefined;
 let followJump: typeof S.follow = null;
 let followFrame = 0;
 let followMotion: { follow: NonNullable<typeof S.follow>; zoom: number; at: number; center: L.Point; velocity: L.Point } | undefined;
@@ -46,6 +49,17 @@ let vectorStops: VectorMap | null = null;
 let vectorDataDirty = true, vectorFilterKey = "";
 let pendingStop: { id: string; name: string } | undefined;
 let tileErrors = 0, tilesLoaded = false, note: HTMLDivElement | null = null;
+
+function currentFollow(): NonNullable<typeof S.follow> | null {
+  const f = S.follow;
+  return f && !f.paused && f !== followJump ? f : null;
+}
+
+function configureZoom(m: L.Map, retro = S.prefs.retroMap): void {
+  const direct = retro || Boolean(currentFollow());
+  m.options.zoomAnimation = !direct;
+  m.options.zoomAnimationThreshold = direct ? 0 : 4;
+}
 
 const islandPadding = { paddingTopLeft: L.point(28, 132), paddingBottomRight: L.point(58, 135) };
 
@@ -68,8 +82,7 @@ function useBaseLayer(m: L.Map): void {
   const retro = S.prefs.retroMap;
   if (base && baseDark === dark && baseRetro === retro) return;
   // En rétro, le masque et les tuiles changent d'échelle ensemble, y compris au pincement.
-  m.options.zoomAnimation = !retro;
-  m.options.zoomAnimationThreshold = retro ? 0 : 4;
+  configureZoom(m, retro);
   m.getContainer().classList.toggle("retro-map", retro);
   m.getContainer().classList.toggle("retro-night", dark);
   if (retro) {
@@ -138,25 +151,48 @@ function create(): void {
   dots = L.canvas({ padding: 0.3 });
   // pendant l'animation du zoom, on ne déplace pas les véhicules (sinon saccades)
   // les véhicules glissent d'une position à la suivante (style .vm) ; pas pendant un zoom, où ils sont replacés d'un coup
-  map.on("zoomstart", () => { zooming = true; freezeGlide(); });
+  map.on("zoomstart", () => {
+    if (!zooming) followZoomPoint = currentFollow() ? followViewPoint : undefined;
+    zooming = true;
+    freezeGlide();
+  });
   map.on("viewreset", freezeGlide);
   // l'utilisateur déplace la carte : le suivi se met en pause (bouton « Suivre de nouveau » dans le panneau)
   map.on("dragstart", () => {
     dragging = true;
-    if (S.follow && !S.follow.paused) { S.follow.paused = true; render(); }
+    if (S.follow && !S.follow.paused) {
+      S.follow.paused = true;
+      configureZoom(m);
+      syncFollowPin();
+      render();
+    }
   });
   map.on("dragend", () => { dragging = false; });
-  map.on("zoomend", () => { zooming = false; freezeGlide(); });
+  m.on("zoom zoomend", () => {
+    if (!followAnchor || !followZoomPoint || !currentFollow()) return;
+    const offset = m.latLngToContainerPoint(followZoomPoint).subtract(followAnchor);
+    if (offset.x || offset.y) m.panBy(offset, { animate: false, noMoveStart: true });
+  });
+  map.on("zoomend", () => {
+    zooming = false;
+    followZoomPoint = undefined;
+    freezeGlide();
+  });
   me = L.marker([USER.lat, USER.lon], {
     icon: L.divIcon({ html: '<div class="me-dot"></div>', className: "lm-icon", iconSize: [22, 22], iconAnchor: [11, 11] }),
     interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
   });
   map.on("moveend", sync);
-  m.on("move", () => placeFollowMarker(m));
+  m.on("move", () => rememberFollowPoint(m));
   m.on("resize", () => limitZoom(m));
   m.on("moveend", () => {
     if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") island?.returnIfFar(m);
   });
+  followPin = document.createElement("div");
+  followPin.className = "map-follow-pin vfollow";
+  followPin.hidden = true;
+  followPin.setAttribute("aria-hidden", "true");
+  m.getContainer().appendChild(followPin);
   map.on("click", e => {
     if (!vectorStops || (baseRetro && !onIsland(e.latlng.lat, e.latlng.lng))) return;
     const pt = vectorStops.project([e.latlng.lng, e.latlng.lat]);
@@ -266,6 +302,8 @@ export function mountLiveMap(slot: HTMLElement): void {
   useBaseLayer(m);
   slot.appendChild(h);
   m.invalidateSize();
+  configureZoom(m);
+  syncFollowPin();
   if (baseRetro) island?.refresh(m);
   // la taille de la zone peut encore changer après l'affichage (mise en page, rotation de l'écran…)
   if (typeof ResizeObserver !== "undefined") {
@@ -387,7 +425,7 @@ function syncVehicles(): void {
       m.getElement()?.classList.toggle("vapprox", !!v.u || (!AUTONOMOUS && !v.rt && v.m !== "ter"));
       vehMarkers.set(v.id, m);
     } else {
-      if (!tracking) m.setLatLng(p);
+      m.setLatLng(p);
       m.getElement()?.classList.toggle("vwaiting", !!v.w);   // en attente au terminus, puis en route
       m.getElement()?.classList.toggle("vshared", !!v.g);    // position partagée par un voyageur à bord
       m.getElement()?.classList.toggle("vstall", !!v.x);     // immobilisé (panne, accident, bouchon)
@@ -420,11 +458,36 @@ function updateFollowAnchor(m: L.Map): L.Point {
   return half.subtract(followAnchor);
 }
 
-/** Une seule animation déplace la carte et maintient le repère au même pixel. */
-function placeFollowMarker(m: L.Map): void {
-  const follow = S.follow;
-  if (!followAnchor || !follow || follow === followJump || follow.paused || zooming || dragging) return;
-  vehMarkers.get(follow.id)?.setLatLng(m.containerPointToLatLng(followAnchor));
+function rememberFollowPoint(m: L.Map): void {
+  if (followAnchor && currentFollow() && !zooming && !dragging) {
+    followViewPoint = m.containerPointToLatLng(followAnchor);
+  }
+}
+
+/** Le repère suivi est dessiné dans la fenêtre, au-dessus des couches qui se déplacent. */
+function syncFollowPin(): void {
+  if (!followPin) return;
+  const follow = currentFollow();
+  const marker = follow ? vehMarkers.get(follow.id)?.getElement() : undefined;
+  followPin.hidden = !marker || !followAnchor;
+  if (marker && followAnchor && follow) {
+    const content = marker.firstElementChild;
+    if (content && followPin.dataset.vehicle !== follow.id) {
+      followPin.replaceChildren(content.cloneNode(true));
+      followPin.dataset.vehicle = follow.id;
+    }
+    for (const status of ["vwaiting", "vshared", "vstall", "vapprox"]) {
+      followPin.classList.toggle(status, marker.classList.contains(status));
+    }
+    const bearing = marker.querySelector<HTMLElement>(".va");
+    const arrow = followPin.querySelector<HTMLElement>(".va");
+    if (bearing && arrow) arrow.style.transform = bearing.style.transform;
+    followPin.style.left = `${followAnchor.x}px`;
+    followPin.style.top = `${followAnchor.y}px`;
+  }
+  for (const [id, layer] of vehMarkers) {
+    layer.getElement()?.classList.toggle("vtracked", !followPin.hidden && id === follow?.id);
+  }
 }
 
 function limitMovement(point: L.Point, max: number): L.Point {
@@ -479,11 +542,14 @@ function focusFollow(vehicle: Vehicle): void {
     const zoom = Math.max(m.getZoom(), 16);
     const center = m.unproject(m.project(vehiclePos(current), zoom).add(updateFollowAnchor(m)), zoom);
     followMotion = undefined;
+    followViewPoint = undefined;
+    configureZoom(m);
     m.setView(center, zoom, { animate: false });
     syncVehicles();
   };
   if (baseRetro && island && !m.getBounds().contains(vehiclePos(vehicle))) {
     followJump = follow;
+    syncFollowPin();
     void island.cover(move).finally(() => { if (followJump === follow) followJump = null; });
   } else move();
 }
@@ -534,8 +600,13 @@ function followTick(now: number): void {
   for (const [id, m] of vehMarkers) {
     const element = m.getElement();
     element?.classList.toggle("vfollow", id === f?.id);
-    element?.classList.toggle("vtracked", id === f?.id && !f.paused);
   }
+  if (map) configureZoom(map);
+  if (map && currentFollow()) {
+    updateFollowAnchor(map);
+    rememberFollowPoint(map);
+  }
+  syncFollowPin();
   if (!f || !map) return;
   const v = VEHICLES.get(f.id), m = vehMarkers.get(f.id);
   if (!v) {
@@ -544,8 +615,6 @@ function followTick(now: number): void {
     return;
   }
   if (m && !f.paused && f !== followJump) {
-    updateFollowAnchor(map);
-    placeFollowMarker(map);
     if (!followFrame) followFrame = requestAnimationFrame(animateFollow);
   }
   const info = followInfo(v, now), first = info.next[0];
