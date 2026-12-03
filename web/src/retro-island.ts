@@ -54,8 +54,8 @@ export class RetroIsland extends L.Layer {
           <path data-shore class="retro-shore-shallow"/>
           <path data-shore class="retro-shore-sand"/>
         </g>
-        <rect data-surface fill="url(#retro-clouds)"/>
-      </g>`;
+      </g>
+      <rect data-surface fill="url(#retro-clouds)"/>`;
     this.curtain.className = "retro-curtain";
     this.curtain.hidden = true;
     this.curtain.setAttribute("aria-hidden", "true");
