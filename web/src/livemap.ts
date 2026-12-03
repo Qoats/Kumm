@@ -1,7 +1,7 @@
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GeoJSONSource, Map as VectorMap } from "maplibre-gl";
-import { isHub, kindOfStop } from "./data";
+import { CENTER, isHub, kindOfStop } from "./data";
 import { KINDS } from "./kinds";
 import type { Layer } from "./kinds";
 import { markerIcon } from "./markers";
@@ -43,6 +43,21 @@ let vectorDataDirty = true, vectorFilterKey = "";
 let pendingStop: { id: string; name: string } | undefined;
 let tileErrors = 0, tilesLoaded = false, note: HTMLDivElement | null = null;
 
+const islandPadding = { paddingTopLeft: L.point(28, 132), paddingBottomRight: L.point(58, 135) };
+
+function mapHome(): L.LatLngTuple {
+  const place = S.locOn && (!S.prefs.retroMap || onIsland(USER.lat, USER.lon)) ? USER : CENTER;
+  return [place.lat, place.lon];
+}
+
+function limitZoom(m: L.Map): void {
+  if (!S.prefs.retroMap) { m.setMinZoom(0); return; }
+  const size = m.getSize();
+  const padding = islandPadding.paddingTopLeft.add(islandPadding.paddingBottomRight);
+  const zoom = size.x > padding.x && size.y > padding.y ? m.getBoundsZoom(islandBounds, false, padding) : 9;
+  m.setMinZoom(Math.max(9, Math.min(12, zoom)));
+}
+
 /** Fond de carte clair ou sombre selon le thème ; le remplace à chaud si le thème change */
 function useBaseLayer(m: L.Map): void {
   const dark = wantsDarkMap();
@@ -51,9 +66,10 @@ function useBaseLayer(m: L.Map): void {
   m.getContainer().classList.toggle("retro-map", retro);
   m.getContainer().classList.toggle("retro-night", dark);
   if (retro) {
-    island ??= new RetroIsland();
+    island ??= new RetroIsland(mapHome);
     if (!m.hasLayer(island)) island.addTo(m);
   } else island?.remove();
+  limitZoom(m);
   if (base) m.removeLayer(base);
   vectorStops = null; lastKey = "";
   base = makeBaseLayer(dark, vector => {
@@ -108,8 +124,7 @@ function create(): void {
   // Important : le style doit être posé avant L.map(). Un élément pas encore dans la page n'a aucun style calculé :
   // Leaflet lui imposerait « position: relative » et la carte se retrouverait avec une hauteur de 0.
   host.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;z-index:0";
-  // pas de zoom minimal : il faisait « rezoomer » la carte toute seule quand on dézoomait au-delà
-  map = L.map(host, { zoomControl: false, attributionControl: false }).setView([USER.lat, USER.lon], 16);
+  const m = map = L.map(host, { zoomControl: false, attributionControl: false, bounceAtZoomLimits: false, zoomAnimationThreshold: 2 }).setView(mapHome(), 16);
   useBaseLayer(map);
   markers = L.layerGroup().addTo(map);
   vehLayer = L.layerGroup().addTo(map);
@@ -130,6 +145,10 @@ function create(): void {
     interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
   });
   map.on("moveend", sync);
+  m.on("resize", () => limitZoom(m));
+  m.on("moveend", () => {
+    if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") void island?.returnIfFar(m);
+  });
   map.on("click", e => {
     if (!vectorStops || (baseRetro && !onIsland(e.latlng.lat, e.latlng.lng))) return;
     const pt = vectorStops.project([e.latlng.lng, e.latlng.lat]);
@@ -252,7 +271,7 @@ export function mountLiveMap(slot: HTMLElement): void {
     lastUser = u;
     me.setLatLng([USER.lat, USER.lon]);
     if (!m.hasLayer(me)) me.addTo(m);
-    if (!centered) { centered = true; m.setView([USER.lat, USER.lon], 16); }   // une seule fois, quand la position arrive
+    if (!centered) { centered = true; m.setView(mapHome(), 16); }   // une seule fois, quand la position arrive
   }
   sync();
   startVehicles();
@@ -392,7 +411,7 @@ export function showIsland(): void {
   S.follow = null;
   S.sheet = 0;
   render();
-  map.fitBounds(islandBounds, { paddingTopLeft: [28, 132], paddingBottomRight: [58, 135], maxZoom: 13, animate: false });
+  map.fitBounds(islandBounds, { ...islandPadding, maxZoom: 13, animate: false });
   island?.refresh(map);
 }
 
@@ -408,7 +427,7 @@ export function showOnMap(kinds: Layer[], near = false): void {
   if (!pts.length) toast("Données momentanément indisponibles");
   if (!map) return;
   map.invalidateSize();                                       // taille réelle de la carte avant de la cadrer
-  if (near) map.setView([USER.lat, USER.lon], ICON_ZOOM - 1, { animate: false });
+  if (near) map.setView(mapHome(), ICON_ZOOM - 1, { animate: false });
   else if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15, animate: false });
   // la rangée des catégories montre celles qui sont affichées
   document.querySelector<HTMLElement>(`.lyr[data-layer="${kinds[0]}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -468,7 +487,7 @@ function startVehicles(): void {
 export const zoomBy = (d: 1 | -1): void => { if (map) (d > 0 ? map.zoomIn() : map.zoomOut()); };
 
 export function recenter(): void {
-  map?.setView([USER.lat, USER.lon], Math.max(map.getZoom(), 16));
+  map?.setView(mapHome(), Math.max(map.getZoom(), 16));
 }
 
 // François SIROUX
