@@ -27,6 +27,7 @@ let map: L.Map | null = null;
 let markers: L.LayerGroup | null = null;
 let vehLayer: L.LayerGroup | null = null;
 const vehMarkers = new Map<string, L.Marker>();
+let followAnchor: L.Point | undefined;
 let vehTimer = 0;
 let me: L.Marker | null = null;
 let lastKey = "";
@@ -148,6 +149,7 @@ function create(): void {
     interactive: false, keyboard: false, zIndexOffset: 1000, title: "Position actuelle"
   });
   map.on("moveend", sync);
+  m.on("move", () => placeFollowMarker(m));
   m.on("resize", () => limitZoom(m));
   m.on("moveend", () => {
     if (S.prefs.retroMap && (!S.follow || S.follow.paused) && S.tab === "nearby") void island?.returnIfFar(m);
@@ -357,14 +359,18 @@ function syncVehicles(): void {
   const show = map.getZoom() >= DOT_ZOOM, trainsOnly = !show && map.getZoom() >= 10;
   const gap = show || trainsOnly ? stopGap(map, clearance) : null;
   const now = serverNow();
-  for (const v of show || trainsOnly ? VEHICLES.values() : []) {
-    const k = vehicleKind(v);
-    if (trainsOnly && k !== "ter") continue;
-    if (!S.layers[k] || (S.filter !== "all" && S.filter !== k)) continue;
+  const activeFollow = S.follow && !S.follow.paused ? VEHICLES.get(S.follow.id) : undefined;
+  for (const v of show || trainsOnly ? VEHICLES.values() : activeFollow ? [activeFollow] : []) {
+    const tracking = v === activeFollow;
+    if (!tracking) {
+      const k = vehicleKind(v);
+      if ((trainsOnly && k !== "ter") || !S.layers[k] || (S.filter !== "all" && S.filter !== k)) continue;
+      if (seen.size >= 149 && activeFollow && !seen.has(activeFollow.id)) continue;
+    }
     const raw = vehiclePos(v, now);
-    if (!b.contains(raw) || (baseRetro && v.id !== S.follow?.id && !onIsland(raw[0], raw[1]))) continue;
+    if (!tracking && (!b.contains(raw) || (baseRetro && v.id !== S.follow?.id && !onIsland(raw[0], raw[1])))) continue;
     const h = Math.round(vehicleHeading(v, now));
-    const p = gap ? besideStops(map, v, raw, h, gap, clearance, now) : raw;
+    const p = !tracking && gap ? besideStops(map, v, raw, h, gap, clearance, now) : raw;
     seen.add(v.id);
     let m = vehMarkers.get(v.id);
     if (!m) {
@@ -378,7 +384,7 @@ function syncVehicles(): void {
       m.getElement()?.classList.toggle("vapprox", !!v.u || (!AUTONOMOUS && !v.rt && v.m !== "ter"));
       vehMarkers.set(v.id, m);
     } else {
-      m.setLatLng(p);
+      if (!tracking) m.setLatLng(p);
       m.getElement()?.classList.toggle("vwaiting", !!v.w);   // en attente au terminus, puis en route
       m.getElement()?.classList.toggle("vshared", !!v.g);    // position partagée par un voyageur à bord
       m.getElement()?.classList.toggle("vstall", !!v.x);     // immobilisé (panne, accident, bouchon)
@@ -387,26 +393,43 @@ function syncVehicles(): void {
       const arrow = m.getElement()?.querySelector<HTMLElement>(".va");
       if (arrow) arrow.style.transform = `rotate(${h}deg)`;
     }
-    if (seen.size >= 150) break;
+    if (seen.size >= 150 && (!activeFollow || seen.has(activeFollow.id))) break;
   }
   for (const [id, m] of vehMarkers) if (!seen.has(id)) { vehLayer.removeLayer(m); vehMarkers.delete(id); }
-  followTick();
+  followTick(now);
 }
 
 /* ---------- suivi d'un véhicule : la carte l'accompagne sur son trajet, le panneau affiche ses informations ---------- */
 export function startFollow(id: string): void {
+  const vehicle = VEHICLES.get(id);
+  if (!vehicle) return;
   S.follow = { id, paused: false };
   S.overlay = null;
   if (S.sheet === 0) S.sheet = 1;
   render();
-  const m = vehMarkers.get(id);
-  if (map && m) { map.setZoom(Math.max(map.getZoom(), 16), { animate: false }); map.panTo(aboveSheet(map, m.getLatLng()), { animate: true }); }
+  focusFollow(vehicle);
 }
 
-/** Point à viser pour que le véhicule soit au milieu de la partie visible de la carte, au-dessus du panneau */
-function aboveSheet(m: L.Map, ll: L.LatLng): L.LatLng {
+function followCenter(m: L.Map, position: L.LatLngTuple, zoom = m.getZoom()): L.LatLng {
   const sheet = document.querySelector<HTMLElement>(".sheet")?.offsetHeight ?? 0;
-  return m.containerPointToLatLng(m.latLngToContainerPoint(ll).add([0, sheet / 2]));
+  const half = m.getSize().divideBy(2);
+  followAnchor = L.point(Math.round(half.x), Math.round(half.y - sheet / 2));
+  return m.unproject(m.project(position, zoom).add(half.subtract(followAnchor)), zoom);
+}
+
+/** Une seule animation déplace la carte et maintient le repère au même pixel. */
+function placeFollowMarker(m: L.Map): void {
+  const follow = S.follow;
+  if (!followAnchor || !follow || follow.paused || zooming || dragging) return;
+  vehMarkers.get(follow.id)?.setLatLng(m.containerPointToLatLng(followAnchor));
+}
+
+function focusFollow(vehicle: Vehicle): void {
+  if (!map) return;
+  const zoom = Math.max(map.getZoom(), 16);
+  const center = followCenter(map, vehiclePos(vehicle), zoom);
+  map.setView(center, zoom, { animate: false });
+  syncVehicles();
 }
 
 export function showIsland(): void {
@@ -446,16 +469,17 @@ export function followFromSearch(id: string): void {
   Object.assign(S, { tab: "nearby", overlay: null, follow: { id, paused: false } });
   if (S.sheet === 0) S.sheet = 1;
   render();                                                   // affiche la carte
-  if (!map) return;
-  map.invalidateSize();
-  map.setView(vehiclePos(v), Math.max(map.getZoom(), 16), { animate: false });
-  map.panTo(aboveSheet(map, map.getCenter()), { animate: false });
+  focusFollow(v);
 }
 
 /** Chaque seconde : recentre la carte sur le véhicule suivi et met à jour son panneau (sans redessiner la page) */
-function followTick(): void {
-  for (const [id, m] of vehMarkers) m.getElement()?.classList.toggle("vfollow", id === S.follow?.id);
+function followTick(now: number): void {
   const f = S.follow;
+  for (const [id, m] of vehMarkers) {
+    const element = m.getElement();
+    element?.classList.toggle("vfollow", id === f?.id);
+    element?.classList.toggle("vtracked", id === f?.id && !f.paused);
+  }
   if (!f || !map) return;
   const v = VEHICLES.get(f.id), m = vehMarkers.get(f.id);
   if (!v) {
@@ -463,7 +487,12 @@ function followTick(): void {
     S.follow = null; render(); toast("Le véhicule a terminé son trajet");
     return;
   }
-  if (m && !f.paused) map.panTo(aboveSheet(map, m.getLatLng()), { animate: true, duration: 0.9, easeLinearity: 1 });
+  if (m && !f.paused) {
+    const center = followCenter(map, vehiclePos(v, now));
+    const offset = map.latLngToContainerPoint(center).subtract(map.getSize().divideBy(2));
+    placeFollowMarker(map);
+    if (offset.distanceTo([0, 0]) >= 3) map.panBy(offset, { animate: true, duration: 0.9, easeLinearity: 1 });
+  }
   const info = followInfo(v), first = info.next[0];
   const set = (id: string, t: string): void => { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; };
   set("fv-state", info.state);

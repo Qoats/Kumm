@@ -66,7 +66,7 @@ import { startNav } from "./nav";
 import { refreshVehicles } from "./vehicles";
 import { hideSplash } from "./splash";
 import { configureWidget, initWidgets, stopConfig, syncWidgets } from "./widgets";
-import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, zoomBy } from "./livemap";
+import { followFromSearch, showIsland, showOnMap, mountLiveMap, recenter, refreshMarkers, startFollow, zoomBy } from "./livemap";
 import { CAN_UPDATE, PLAY_URL, checkUpdate, installUpdate, updateView } from "./update";
 import { forgetScroll, restoreScroll, saveScroll } from "./scroll";
 import { stopJourney } from "./journey";
@@ -482,7 +482,7 @@ app.addEventListener("click", e => {
     }
     case "contremarque": S.modal = contremarqueInfo(); break;
     case "unfollow": S.follow = null; break;
-    case "refollow": if (S.follow) S.follow.paused = false; break;
+    case "refollow": if (S.follow) startFollow(S.follow.id); return;
   }
   render();
 });

@@ -532,6 +532,7 @@ body:has(#navlayer) .jbanner{top:calc(var(--safe-top) + 100px);max-width:496px;m
 .jbanner.wrap .jb-t,.jbanner.wrap .jb-in{white-space:normal;line-height:1.3}
 /* véhicules sur la carte : glissent d'une position à l'autre (placées chaque seconde), sauf pendant un zoom */
 .leaflet-marker-icon.vm{transition:transform 1s linear}
+.leaflet-marker-icon.vm.vtracked,
 .leaflet-container.vfreeze .leaflet-marker-icon.vm{transition:none}
 
 /* ============================================================
