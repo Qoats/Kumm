@@ -102,10 +102,12 @@ export class RetroIsland extends L.Layer {
     const travel = new AbortController();
     this.travel = travel;
     this.curtain.hidden = false;
+    // Garder le rideau opaque de part et d'autre du changement de vue.
     const animation = this.curtain.animate([
-      { "--cloud-slide": "110%", opacity: 0 },
+      { "--cloud-slide": "110%", opacity: 0, easing: "ease-in-out" },
+      { "--cloud-slide": "0%", opacity: 1, offset: 0.86 },
       { "--cloud-slide": "0%", opacity: 1 }
-    ], { duration: 300, easing: "ease-in-out", fill: "forwards" });
+    ], { duration: 650, fill: "forwards" });
     travel.signal.addEventListener("abort", () => animation.cancel(), { once: true });
     try {
       await animation.finished;
