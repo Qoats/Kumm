@@ -22,14 +22,12 @@ export function onIsland(lat: number, lon: number): boolean {
 export class RetroIsland extends L.Layer {
   private readonly svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   private readonly curtain = document.createElement("div");
-  private origin?: L.LatLng;
   private frame = 0;
-  private zoomTransition = false;
   private travel?: AbortController;
 
   constructor(private readonly returnPoint: () => L.LatLngExpression) {
     super();
-    this.svg.classList.add("retro-island", "leaflet-zoom-animated");
+    this.svg.classList.add("retro-island");
     this.svg.setAttribute("aria-hidden", "true");
     this.svg.innerHTML = `
       <defs>
@@ -49,59 +47,46 @@ export class RetroIsland extends L.Layer {
         </pattern>
         <clipPath id="retro-ocean"><path data-ocean clip-rule="evenodd"/></clipPath>
       </defs>
-      <path data-ocean fill="url(#retro-water)" fill-rule="evenodd"/>
-      <g clip-path="url(#retro-ocean)" fill="none" stroke-linejoin="bevel">
-        <path data-shore class="retro-shore-deep"/>
-        <path data-shore class="retro-shore-shallow"/>
-        <path data-shore class="retro-shore-sand"/>
-      </g>
-      <path data-ocean fill="url(#retro-clouds)" fill-rule="evenodd"/>`;
+      <g clip-path="url(#retro-ocean)">
+        <rect data-surface fill="url(#retro-water)"/>
+        <g fill="none" stroke-linejoin="bevel">
+          <path data-shore class="retro-shore-deep"/>
+          <path data-shore class="retro-shore-shallow"/>
+          <path data-shore class="retro-shore-sand"/>
+        </g>
+        <rect data-surface fill="url(#retro-clouds)"/>
+      </g>`;
     this.curtain.className = "retro-curtain";
     this.curtain.hidden = true;
     this.curtain.setAttribute("aria-hidden", "true");
     this.curtain.innerHTML = `<span></span><i></i><i></i>`;
+    L.DomEvent.disableClickPropagation(this.curtain);
+    L.DomEvent.disableScrollPropagation(this.curtain);
   }
 
   override onAdd(map: L.Map): this {
     const pane = map.getPane("retro-island") ?? map.createPane("retro-island");
     pane.appendChild(this.svg);
     map.getContainer().appendChild(this.curtain);
-    map.on("move zoom resize", this.schedule);
-    map.on("zoomanim", this.animateZoom);
-    map.on("zoomend", this.finishZoom);
+    map.on("move", this.schedule);
+    map.on("zoom resize", this.update);
     this.draw(map);
     return this;
   }
 
   override onRemove(map: L.Map): this {
-    map.off("move zoom resize", this.schedule);
-    map.off("zoomanim", this.animateZoom);
-    map.off("zoomend", this.finishZoom);
+    map.off("move", this.schedule);
+    map.off("zoom resize", this.update);
     this.travel?.abort();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    this.zoomTransition = false;
     this.svg.remove();
     this.curtain.remove();
     return this;
   }
 
   private schedule = ({ target }: L.LeafletEvent): void => this.refresh(target as L.Map);
-  private finishZoom = ({ target }: L.LeafletEvent): void => {
-    this.zoomTransition = false;
-    this.draw(target as L.Map);
-  };
-
-  private animateZoom = ({ target, center, zoom }: L.ZoomAnimEvent): void => {
-    const map = target as L.Map;
-    if (!this.origin) return;
-    this.zoomTransition = true;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-    const topLeft = map.project(center, zoom).subtract(map.getSize().divideBy(2)).round();
-    const position = map.project(this.origin, zoom).subtract(topLeft).add(map.containerPointToLayerPoint([0, 0]));
-    this.svg.style.transform = `translate3d(${position.x}px,${position.y}px,0) scale(${map.getZoomScale(zoom)})`;
-  };
+  private update = ({ target }: L.LeafletEvent): void => this.draw(target as L.Map);
 
   async returnIfFar(map: L.Map): Promise<void> {
     if (this.travel || !this.svg.isConnected || returnBounds.contains(map.getCenter())) return;
@@ -138,7 +123,7 @@ export class RetroIsland extends L.Layer {
   }
 
   refresh(map: L.Map): void {
-    if (this.frame || this.zoomTransition) return;
+    if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.draw(map);
@@ -149,7 +134,6 @@ export class RetroIsland extends L.Layer {
     if (!this.svg.isConnected) return;
     const { x: width, y: height } = map.getSize();
     if (!width || !height) return;
-    this.origin = map.containerPointToLatLng([0, 0]);
     const position = map.containerPointToLayerPoint([0, 0]);
     this.svg.style.transform = `translate3d(${position.x}px,${position.y}px,0)`;
     this.svg.setAttribute("width", String(width));
@@ -158,16 +142,22 @@ export class RetroIsland extends L.Layer {
       const { x, y } = map.latLngToContainerPoint(point);
       return (index ? "L" : "M") + (Math.round(x / 2) * 2) + " " + (Math.round(y / 2) * 2);
     }).join("") + "Z").join("");
-    // Le motif est ancré dans la carte et déborde de la fenêtre pendant le zoom animé.
-    const origin = map.project(this.origin);
+    // Les motifs suivent les coordonnées de la carte, et débordent légèrement pendant le glissement.
+    const origin = map.project(map.containerPointToLatLng([0, 0]));
     const scale = Math.max(0.7, Math.min(1.6, map.getZoomScale(map.getZoom(), 11)));
     for (const [id, w, h] of [["retro-water", 72, 52], ["retro-clouds", 600, 456]] as const) {
       const x = -origin.x % (w * scale), y = -origin.y % (h * scale);
       this.svg.querySelector(`#${id}`)?.setAttribute("patternTransform", `translate(${x} ${y}) scale(${scale})`);
     }
-    const margin = 5 * Math.max(width, height);
+    const margin = 64;
     const ocean = `M-${margin} -${margin}H${width + margin}V${height + margin}H-${margin}Z${coast}`;
-    this.svg.querySelectorAll("[data-ocean]").forEach(path => path.setAttribute("d", ocean));
+    this.svg.querySelector("[data-ocean]")?.setAttribute("d", ocean);
+    this.svg.querySelectorAll("[data-surface]").forEach(rect => {
+      rect.setAttribute("x", String(-margin));
+      rect.setAttribute("y", String(-margin));
+      rect.setAttribute("width", String(width + 2 * margin));
+      rect.setAttribute("height", String(height + 2 * margin));
+    });
     this.svg.querySelectorAll("[data-shore]").forEach(path => path.setAttribute("d", coast));
   }
 }

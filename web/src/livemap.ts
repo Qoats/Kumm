@@ -63,6 +63,9 @@ function useBaseLayer(m: L.Map): void {
   const dark = wantsDarkMap();
   const retro = S.prefs.retroMap;
   if (base && baseDark === dark && baseRetro === retro) return;
+  // En rétro, le masque et les tuiles changent d'échelle ensemble, y compris au pincement.
+  m.options.zoomAnimation = !retro;
+  m.options.zoomAnimationThreshold = retro ? 0 : 4;
   m.getContainer().classList.toggle("retro-map", retro);
   m.getContainer().classList.toggle("retro-night", dark);
   if (retro) {
@@ -124,7 +127,7 @@ function create(): void {
   // Important : le style doit être posé avant L.map(). Un élément pas encore dans la page n'a aucun style calculé :
   // Leaflet lui imposerait « position: relative » et la carte se retrouverait avec une hauteur de 0.
   host.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;z-index:0";
-  const m = map = L.map(host, { zoomControl: false, attributionControl: false, bounceAtZoomLimits: false, zoomAnimationThreshold: 2 }).setView(mapHome(), 16);
+  const m = map = L.map(host, { zoomControl: false, attributionControl: false, bounceAtZoomLimits: false }).setView(mapHome(), 16);
   useBaseLayer(map);
   markers = L.layerGroup().addTo(map);
   vehLayer = L.layerGroup().addTo(map);
