@@ -68,11 +68,18 @@ const STREET_DETAILS = new Set([
   "poi_transit", "highway_minor", "highway_path", "highway_name_other"
 ]);
 
+const ROAD_SHIELDS = new Set(["highway-shield-non-us", "highway-shield-us-interstate", "road_shield_us", "highway_name_motorway"]);
+
+export function withoutRoadShields<T extends { id: string }>(layers: T[]): T[] {
+  return layers.filter(layer => !ROAD_SHIELDS.has(layer.id));
+}
+
 /** Style clair (« liberty ») ou sombre d'OpenFreeMap, branché sur les tuiles, icônes et polices livrées avec l'appli */
 export async function offlineStyle(dark: boolean, mobile = false, retro = false): Promise<MapLibre.StyleSpecification> {
   const r = await fetch(`/offline/map/style-${dark ? "dark" : "liberty"}.json`);
   if (!r.ok) throw new Error("style de carte indisponible");
   const style: MapLibre.StyleSpecification = JSON.parse((await r.text()).replaceAll("__ORIGIN__", location.origin));
+  style.layers = withoutRoadShields(style.layers);
   if (mobile) {
     for (const layer of style.layers) {
       // Le pont Leaflet transmet à MapLibre un niveau de zoom inférieur d'une unité.

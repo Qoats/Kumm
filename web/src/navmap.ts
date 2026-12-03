@@ -6,7 +6,7 @@
 import * as L from "leaflet";
 import type { LL } from "./geo";
 import { makeBaseLayer, wantsDarkMap } from "./tiles";
-import { loadMapLibre, offlineStyle } from "./offline-map";
+import { loadMapLibre, offlineStyle, withoutRoadShields } from "./offline-map";
 import { AUTONOMOUS } from "./local";
 
 export interface NavView {
@@ -41,6 +41,7 @@ async function loadStyle(dark: boolean): Promise<unknown> {
     const r = await fetch(OFM + (dark ? "dark" : "liberty"));
     if (!r.ok) throw new Error("style " + r.status);
     style = (await r.json()) as { layers: { id: string; type: string }[] };
+    style.layers = withoutRoadShields(style.layers);
   }
   if (dark && !style.layers.some(l => l.type === "fill-extrusion")) {
     style.layers.push({
