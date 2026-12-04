@@ -5,6 +5,7 @@ import type { Departure, Poi, PoiKind, Stop } from "../../shared/types";
 import type { SiriStopMonitoring, SiriStopPoints } from "../../shared/cts-api";
 import { CONFIG, CTS_RELAY_URL, ONLINE_SERVICES, serviceUrl, url } from "./config";
 import { parseCtsDepartures } from "./cts-departures";
+import { relayFetch } from "./relay-auth";
 import { kindOfStop } from "./data";
 import { groupStops } from "./stop-catalog";
 export { placeOnTramQuays } from "./stop-catalog";
@@ -182,7 +183,7 @@ async function fetchDepartures(stop: Stop): Promise<Departure[]> {
 async function fetchCtsDepartures(refs: string[]): Promise<Departure[] | null> {
   const params = new URLSearchParams(refs.map(ref => ["MonitoringRef", ref]));
   try {
-    const response = await fetch(CTS_RELAY_URL + "/api/cts/departures?" + params, {
+    const response = await relayFetch(CTS_RELAY_URL + "/api/cts/departures?" + params, {
       cache: "no-store",
       credentials: "omit",
       signal: AbortSignal.timeout(3500)
@@ -199,7 +200,7 @@ async function fetchCtsDepartures(refs: string[]): Promise<Departure[] | null> {
 }
 
 async function serviceJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(serviceUrl(path), { signal: AbortSignal.timeout(5000), ...init });
+  const response = await relayFetch(serviceUrl(path), { signal: AbortSignal.timeout(5000), ...init });
   if (!response.ok) throw new HttpError(response.status, "HTTP " + response.status);
   return response.json();
 }

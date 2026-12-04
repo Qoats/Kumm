@@ -966,6 +966,7 @@ async function refreshLocalCatalog(): Promise<void> {
 
 async function initReal(): Promise<void> {
   await loadServerMode().catch(e => { if (!AUTONOMOUS) toast(String(e)); });
+  if (Capacitor.getPlatform() === "android") void import("./integrity").then(m => m.prepareOptionalIntegrity()).catch(() => {});
   render();
   // alertes : réglages renvoyés au programme d'arrière-plan à chaque démarrage ; toucher une notification ouvre les infos trafic
   if (!AUTONOMOUS && CONFIG.CTS_TRAFFIC && S.alerts.enabled) syncAlerts(S.alerts).catch(e => console.warn("Alertes trafic :", e));

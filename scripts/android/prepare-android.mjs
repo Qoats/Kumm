@@ -76,6 +76,7 @@ write(app + "/build.gradle", text => {
   if (!text.includes("desugar_jdk_libs")) text = text.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'");
   if (!text.includes("robolectric")) text = text.replace("dependencies {", "dependencies {\n    testImplementation 'org.robolectric:robolectric:4.16.1'");
   if (!text.includes("mockwebserver")) text = text.replace("dependencies {", "dependencies {\n    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'");
+  if (!text.includes("com.google.android.play:integrity:")) text = text.replace("dependencies {", "dependencies {\n    implementation 'com.google.android.play:integrity:1.6.0'");
   if (!text.includes("includeAndroidResources")) text = text.replace("    buildTypes {", "    testOptions { unitTests.includeAndroidResources = true }\n    buildTypes {");
   return text;
 });
