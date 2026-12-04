@@ -6,6 +6,7 @@ export VERSION_CODE
 case "$PROFILE" in
   play)
     export VITE_PLAY_UPDATES=1
+    if [[ "${KUMM_PLAY_INTEGRITY:-false}" == true ]]; then export VITE_PLAY_INTEGRITY_ENABLED=1; fi
     export VITE_CTS_RELAY_URL="${VITE_CTS_RELAY_URL:-https://api.kumm.fr}"
     ;;
   sideload) export VITE_SIDELOAD_UPDATES=1 ;;

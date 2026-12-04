@@ -8,6 +8,10 @@ spec:
       default: play
       options: [play, sideload]
       description: Profil Android
+    play_integrity:
+      type: boolean
+      default: false
+      description: Activer Play Integrity dans la compilation Play
     publier:
       type: boolean
       default: false
@@ -22,6 +26,7 @@ stages: [test, build, prepare, release, deploy]
 variables:
   KUMM_WORKFLOW: '$[[ inputs.workflow ]]'
   PROFILE: '$[[ inputs.profil ]]'
+  KUMM_PLAY_INTEGRITY: '$[[ inputs.play_integrity ]]'
   KUMM_PUBLISH: '$[[ inputs.publier ]]'
   KUMM_ALLOW_CERT_CHANGE: '$[[ inputs.nouvelle_signature ]]'
   KUMM_ANDROID_VERSION_BASE: '10014'
