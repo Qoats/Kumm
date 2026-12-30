@@ -23,7 +23,7 @@ Version proposée : 0.54.0. Même application Capacitor, identifiant `fr.kumm.ap
 | `/api/widget/*` | SQLite native, utilisable quand l’application est fermée ; fonctions temps réel indisponibles |
 | `/app/latest.json`, `/app/kumm.apk`, contrôle de version obligatoire | GitHub Releases stables, manifeste et APK de la même release ; report et refus possibles |
 
-Le serveur web existant reste disponible pour les installations web et peut relayer les prochains départs CTS. La [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-gitlab-pages) est commune à Android et GitLab Pages.
+Le serveur web existant reste disponible pour les installations web et peut relayer les prochains départs CTS. La [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-github-pages) est commune à Android et GitHub Pages.
 
 ## Sources et conservation
 
@@ -56,7 +56,7 @@ Le profil `play` retire le module d’installation APK et `REQUEST_INSTALL_PACKA
 
 Le manifeste `latest.json` accompagne `kumm.apk` dans la même GitHub Release. L’installateur natif impose une URL de release du dépôt Qoats/Kumm, SHA-256, nom de paquet, code croissant et certificat identique à l’application installée. Android demande encore confirmation de l’installation. Une annulation ou un retour ferme la proposition et laisse l’application utilisable.
 
-Le workflow conserve les contrôles de secrets, du paquet, de signature et de version. Les PR produisent APK de revue et AAB Play non signé. La préparation d’un APK de diffusion exige une action manuelle sur `main` et les secrets de signature existants. Elle compare le candidat à la release stable précédente ; pour la première migration seulement, à la branche `apk`. Elle crée uniquement une release **en brouillon**. Ni fusion, ni publication stable, ni envoi Play, ni suppression de branche n’est automatique.
+Le workflow GitHub Actions conserve les contrôles de secrets, du paquet, de signature et de version. Les PR produisent APK de revue et AAB Play non signé. La préparation d’un APK de diffusion exige un lancement manuel sur `main` et les secrets de signature existants. Elle compare le candidat à la release stable précédente. Elle crée uniquement une release **en brouillon**. Ni fusion, ni publication stable, ni envoi Play, ni suppression de branche n’est automatique.
 
 ## Validation reproductible
 

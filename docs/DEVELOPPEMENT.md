@@ -7,7 +7,7 @@ Application web et Android pour le réseau de transports de Strasbourg : horaire
 > **Projet indépendant, non officiel.** Kumm n'est ni édité, ni approuvé, ni affilié à la CTS ni à l'Eurométropole de Strasbourg. Le logo et le nom sont propres au projet.
 
 ## Mettre en ligne pour le grand public
-Le déploiement public utilise [GitLab Pages](GITLAB-PAGES.md). Pour une instance avec serveur sur un VPS : **`DEPLOIEMENT-VPS.md`** (Docker + Caddy, HTTPS automatique, site vitrine sur `kumm.fr`, application sur `app.kumm.fr`). Voir aussi **`MISE-EN-LIGNE.md`** (hébergement, variables, supervision, services à remplacer, liste de contrôle, Play Store) et le modèle **`POLITIQUE-CONFIDENTIALITE.md`**. Le serveur expose `/health` pour la supervision ; son fonctionnement en charge (cache, secours, limites, compression) y est décrit.
+Le déploiement public utilise [GitHub Pages](GITHUB-PAGES.md). Pour une instance avec serveur sur un VPS : **`DEPLOIEMENT-VPS.md`** (Docker + Caddy, HTTPS automatique, site vitrine sur `kumm.fr`, application sur `app.kumm.fr`). Voir aussi **`MISE-EN-LIGNE.md`** (hébergement, variables, supervision, services à remplacer, liste de contrôle, Play Store) et le modèle **`POLITIQUE-CONFIDENTIALITE.md`**. Le serveur expose `/health` pour la supervision ; son fonctionnement en charge (cache, secours, limites, compression) y est décrit.
 
 ## Horaires CTS et autorisation SIRI Lite
 
@@ -15,16 +15,16 @@ Le serveur utilise par défaut le GTFS officiel publié par la CTS sous la respo
 
 Le temps réel est désactivé par défaut. Après autorisation, définir `CTS_MODE=live` et fournir un **nouveau jeton** CTS dans l’environnement du serveur. `CTS_TRAFFIC=1` réactive aussi les perturbations CTS. Le GTFS reste utilisé pour les horaires planifiés. Le serveur ne demande aucun jeton CTS en mode théorique.
 
-### Passages CTS sur Android et GitLab Pages
+### Passages CTS sur Android et GitHub Pages
 
 Le client interroge le relais Kumm pour les prochains départs de tram et de bus. Le relais réutilise le flux SIRI Estimated Timetable du réseau (toutes les 30 secondes par défaut) et appelle Stop Monitoring si nécessaire, avec les codes de quai du GTFS. La CTS reçoit le jeton comme identifiant HTTP Basic, avec un mot de passe vide. Le client affiche une icône pour les estimations en direct et recalcule les départs et les positions des véhicules depuis le GTFS local en l’absence de réponse exploitable. Les prochains trains TER, les itinéraires, les horaires à une autre date et les widgets Android continuent d’utiliser les données locales.
 
 Le même relais sert les messages SIRI General Message, les disponibilités des parkings relais (CTS, avec l’Eurométropole en secours), les vélos Vélhop (GBFS) et la ponctualité mesurée par Kumm. Les places libres sont actualisées chaque minute au premier plan. La ponctualité compare les passages observés au GTFS et s’affiche par ligne à partir de 20 relevés. Le dossier serveur `state/` contient l’historique de ponctualité et les relevés utilisés pour les prévisions.
 
 1. Sur le serveur, définir `CTS_MODE=live`, `CTS_TRAFFIC=1`, `CTS_TOKEN` et `CORS_ORIGINS=https://app.kumm.fr,https://localhost,http://localhost,capacitor://localhost`. Pour un relais public, laisser `WEB_LOGIN` vide. Le serveur doit être joignable en HTTPS.
-2. Dans le pipeline Android et le pipeline du projet Kumm App (GitLab Pages), définir `VITE_CTS_RELAY_URL` avec l’origine HTTPS du relais, puis reconstruire. Cette URL publique est la seule configuration CTS embarquée dans le client.
+2. Dans le workflow Android et celui de Kumm App (GitHub Pages), définir la variable Actions `VITE_CTS_RELAY_URL` avec l’origine HTTPS du relais, puis reconstruire. Cette URL publique est la seule configuration CTS embarquée dans le client.
 
-Sur un VPS qui sert de relais, définir aussi `CTS_COLLECTOR=1`. Le serveur relève les passages et les infos trafic toutes les 30 secondes. Il relève les P+R et Vélhop toutes les 60 secondes, conformément aux durées de cache annoncées par les fournisseurs. Les clients et la collecte de l’historique lisent les relevés du serveur. Si le relevé des départs n’est plus valide, Android et GitLab Pages repassent à leur GTFS local.
+Sur un VPS qui sert de relais, définir aussi `CTS_COLLECTOR=1`. Le serveur relève les passages et les infos trafic toutes les 30 secondes. Il relève les P+R et Vélhop toutes les 60 secondes, conformément aux durées de cache annoncées par les fournisseurs. Les clients et la collecte de l’historique lisent les relevés du serveur. Si le relevé des départs n’est plus valide, Android et GitHub Pages repassent à leur GTFS local.
 
 Pour un essai local de la version autonome, démarrer le serveur avec `npm run dev:server`, construire avec `VITE_CTS_RELAY_URL=http://localhost:3000 npm run build:pages`, puis servir la version statique avec `node scripts/serve-static.mjs dist/pages 5173` et ouvrir `http://localhost:5173`.
 
@@ -83,7 +83,7 @@ npm run build:android
 
 `VERSION_CODE` doit être supérieur à celui de l’installation existante. Les fichiers debug servent aux tests ; ils ne remplacent pas une version de diffusion signée avec une autre clé. Pour une compilation sideload, choisir `sideload` et définir `VITE_SIDELOAD_UPDATES=1` pendant `npm run build:android`.
 
-[GitLab CI](https://gitlab.com/qoats-groupe/kumm/-/pipelines) produit les fichiers de revue et prépare les releases sideload signées. La publication d’un APK autonome passe par un job manuel. Les installations Play se mettent à jour via Google Play.
+[GitHub Actions](https://github.com/Qoats/Kumm/actions) produit les fichiers de revue et prépare les releases sideload signées. La publication d’un APK autonome passe par une release GitHub en brouillon, à publier manuellement. Les installations Play se mettent à jour via Google Play.
 
 Architecture, sources, tests et recette avant diffusion : [Android autonome](ANDROID-AUTONOME.md). Préparation Play : [Google Play](GOOGLE-PLAY.md).
 

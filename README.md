@@ -28,7 +28,7 @@ Kumm (« viens » en alsacien) est une application Android indépendante pour le
 ## Installer ou ouvrir Kumm
 
 - [Application web](https://app.kumm.fr) dans un navigateur.
-- [APK Android autonome signé](https://gitlab.com/qoats-groupe/kumm/-/releases) dans les releases GitLab. Les anciens APK restent dans les [archives GitHub](https://github.com/Qoats/Kumm/releases).
+- [APK Android autonome signé](https://github.com/Qoats/Kumm/releases/latest) dans les releases GitHub.
 - La compilation Android Play est décrite dans [la documentation Google Play](docs/GOOGLE-PLAY.md).
 
 Les horaires théoriques CTS sont intégrés dès le premier lancement sur Android. La carte, la recherche d’adresses dans l’Eurométropole et les itinéraires locaux sont accessibles hors connexion.
@@ -73,7 +73,7 @@ npm test           # tests
 ```
 
 - Architecture Android autonome, tests et recette : [`docs/ANDROID-AUTONOME.md`](docs/ANDROID-AUTONOME.md)
-- [Déploiement GitLab Pages](docs/GITLAB-PAGES.md) et [pipelines Kumm](https://gitlab.com/qoats-groupe/kumm/-/pipelines).
+- [Déploiement GitHub Pages](docs/GITHUB-PAGES.md) et [workflows Kumm](https://github.com/Qoats/Kumm/actions).
 - Notes de développement, données et exploitation du serveur : [`docs/DEVELOPPEMENT.md`](docs/DEVELOPPEMENT.md)
 - Politique de confidentialité : [`docs/POLITIQUE-CONFIDENTIALITE.md`](docs/POLITIQUE-CONFIDENTIALITE.md)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION_CODE=$(( KUMM_ANDROID_VERSION_BASE + CI_PIPELINE_IID ))
+VERSION_CODE=$(( KUMM_ANDROID_VERSION_BASE + GITHUB_RUN_NUMBER ))
 export VERSION_CODE
 case "$PROFILE" in
   play)
@@ -17,8 +17,7 @@ npm ci
 npx cap add android
 
 trusted_manual=false
-if [[ "$CI_PIPELINE_SOURCE" == web || ( "$CI_PIPELINE_SOURCE" == api && "$PROFILE" == play ) ]] &&
-  [[ "${CI_COMMIT_BRANCH:-}" == "$CI_DEFAULT_BRANCH" && "$CI_COMMIT_REF_PROTECTED" == true ]]; then
+if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]]; then
   trusted_manual=true
   if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
     node scripts/android/firebase-android.mjs
@@ -53,12 +52,12 @@ if [[ "$PROFILE" == play ]]; then
   fi
 fi
 
-if [[ "$trusted_manual" != true || ( "$PROFILE" == sideload && "$KUMM_PUBLISH" != true ) ]]; then
+if [[ "$trusted_manual" != true || ( "$PROFILE" == sideload && "${KUMM_PUBLISH:-false}" != true ) ]]; then
   exit 0
 fi
 
-: "${KUMM_KEYSTORE_B64:?Configurer la clé de signature dans les variables CI/CD protégées.}"
-: "${KUMM_KEYSTORE_PASSWORD:?Configurer le mot de passe dans les variables CI/CD protégées.}"
+: "${KUMM_KEYSTORE_B64:?Configurer le secret KUMM_KEYSTORE_B64 dans les secrets Actions.}"
+: "${KUMM_KEYSTORE_PASSWORD:?Configurer le secret KUMM_KEYSTORE_PASSWORD dans les secrets Actions.}"
 umask 077
 signing_dir="$(mktemp -d)"
 trap 'rm -rf "$signing_dir"' EXIT

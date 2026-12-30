@@ -1,6 +1,6 @@
 # Mettre Kumm en ligne sur votre VPS (kumm.fr)
 
-> Ce guide concerne une installation alternative avec serveur. Le site public utilise [GitLab Pages](GITLAB-PAGES.md).
+> Ce guide concerne une installation alternative avec serveur. Le site public utilise [GitHub Pages](GITHUB-PAGES.md).
 
 Résultat : `https://kumm.fr` affiche le site vitrine (dossier `vitrine/`) et **`https://app.kumm.fr` sert l'application et le serveur** (l'adresse que l'APK Android utilisera), avec certificats HTTPS automatiques, redémarrage automatique et mises à jour en une commande. Pourquoi deux adresses : le nom principal reste libre pour un site de présentation, la politique de confidentialité, les mentions légales ou tout autre site (voir « Héberger d'autres sites » plus bas).
 Le jeton CTS reste dans un fichier `.env` **sur le serveur** (jamais dans Git ni dans l'application).
@@ -56,11 +56,11 @@ Si `apt update` signale une erreur sur le dépôt Docker, vérifiez `cat /etc/ap
 ## 4. Récupérer le dépôt sur le VPS
 
 ```sh
-git clone --single-branch --branch main git@gitlab.com:qoats-groupe/kumm.git ~/kumm
+git clone --single-branch --branch main https://github.com/Qoats/Kumm.git ~/kumm
 cd ~/kumm
 ```
 
-Pour une instance existante, gardez le répertoire suivi par le service systemd. Pour un dépôt privé, utilisez une clé de déploiement GitLab en lecture seule et l’URL SSH correspondante.
+Pour une instance existante, gardez le répertoire suivi par le service systemd. Le dépôt est public ; pour une copie privée, utilisez une clé de déploiement GitHub en lecture seule et l’URL SSH correspondante.
 
 ## 5. Créer le fichier de réglages de production
 ```
@@ -70,7 +70,7 @@ nano .env
 ```
 Vérifiez `GEO_USER_AGENT` (indiquez une adresse de contact). Les horaires GTFS publics fonctionnent avec `CTS_MODE=scheduled`. Le jeton serveur est requis uniquement lors d’une activation autorisée de SIRI. Enregistrez avec Ctrl+O, Entrée, puis quittez avec Ctrl+X. `chmod 600 .env` limite la lecture du fichier à votre utilisateur. Vous ne refaites cette étape qu'une fois : les mises à jour ne touchent pas à ce fichier.
 
-Pour un VPS qui sert les données dynamiques à Android et GitLab Pages, utilisez `CTS_MODE=live`, `CTS_TRAFFIC=1` et `CTS_COLLECTOR=1`. Consultez la [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-gitlab-pages) pour conserver les sites GitLab Pages et leur fournir l’adresse HTTPS du VPS.
+Pour un VPS qui sert les données dynamiques à Android et GitHub Pages, utilisez `CTS_MODE=live`, `CTS_TRAFFIC=1` et `CTS_COLLECTOR=1`. Consultez la [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-github-pages) pour fournir l’adresse HTTPS du relais à Android et à l’application web publiée sur GitHub Pages.
 
 ## 6. Lancer
 ```
@@ -101,7 +101,7 @@ cd ~/kumm && docker compose up -d --build
 Retour en arrière : redéployez l'archive précédente.
 
 ## 10. L'APK Android
-Les profils Android actuels calculent les horaires sur le téléphone. Leurs compilations sont gérées par [GitLab CI](GOOGLE-PLAY.md).
+Les profils Android actuels calculent les horaires sur le téléphone. Leurs compilations sont gérées par [GitHub Actions](GOOGLE-PLAY.md).
 
 ## 11. Héberger d'autres sites sur kumm.fr
 Oui, c'est possible pour des sites légers : le VPS actuel (1 vCore, 2 Go de mémoire, dont Kumm utilise environ 300 Mo) a encore de la place pour des fichiers fixes. Le principe : **un nom par site**, tous traités par le même Caddy.
@@ -118,7 +118,7 @@ Un VPS plus puissant que l'actuel (1 vCore, 2 Go : trop juste pour ces calculs) 
 
 ## 13. Alertes trafic (notifications push, Firebase)
 1. **Projet Firebase** (gratuit) : https://console.firebase.google.com → « Créer un projet » (Google Analytics inutile).
-2. **Application Android** : dans le projet, « Ajouter une application » → Android → nom du package `fr.kumm.app` → télécharger **`google-services.json`**. Dans GitLab : **Paramètres → CI/CD → Variables** → `GOOGLE_SERVICES_JSON` = tout le contenu du fichier. Recompiler l'APK.
+2. **Application Android** : dans le projet, « Ajouter une application » → Android → nom du package `fr.kumm.app` → télécharger **`google-services.json`**. Dans GitHub : **Settings → Secrets and variables → Actions → New repository secret** → `GOOGLE_SERVICES_JSON` = tout le contenu du fichier. Recompiler l'APK.
 3. **Clé du serveur** : Paramètres du projet (roue dentée) → **Comptes de service** → « Générer une nouvelle clé privée » (fichier JSON). Sur le VPS :
 ```
 mkdir -p ~/kumm/secrets && nano ~/kumm/secrets/firebase.json      # coller tout le contenu du fichier, Ctrl+O, Entrée, Ctrl+X

@@ -1,0 +1,138 @@
+# Builds de revue (pull request) et de diffusion (lancement manuel), sans envoi vers Google Play.
+#
+# Un lancement manuel sur main avec le profil sideload et l'option publier prépare l'APK signé
+# et crée une GitHub Release en brouillon. La publication de la release reste manuelle.
+name: APK Android
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profil:
+        description: "Play (APK de test + AAB) ou sideload (APK autonome)"
+        type: choice
+        options: [play, sideload]
+        default: play
+      play_integrity:
+        description: "Activer Play Integrity dans la compilation Play"
+        type: boolean
+        default: false
+      publier:
+        description: "Préparer une GitHub Release en brouillon avec l'APK sideload signé"
+        type: boolean
+        default: false
+      nouvelle_signature:
+        description: "Migration unique : accepter une clé de signature différente de l'APK distribué (les utilisateurs devront réinstaller)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Les codes de version GitLab sont allés jusqu'à 10053 : la base GitHub laisse le temps
+  # au numéro de run (10014 + IID 39 = 10053 ; 10100 + 1er run = 10101).
+  KUMM_ANDROID_VERSION_BASE: "10100"
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      PROFILE: ${{ inputs.profil || 'play' }}
+      KUMM_PLAY_INTEGRITY: ${{ inputs.play_integrity || false }}
+      KUMM_PUBLISH: ${{ inputs.publier || false }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Outils Android 36
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ] || [ ! -d "$ANDROID_HOME/build-tools/36.0.0" ]; then
+            ( set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null ) || true
+            "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+      - name: Construire, vérifier et signer
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KUMM_KEYSTORE_B64: ${{ secrets.KUMM_KEYSTORE_B64 }}
+          KUMM_KEYSTORE_PASSWORD: ${{ secrets.KUMM_KEYSTORE_PASSWORD }}
+          VITE_CTS_RELAY_URL: ${{ vars.VITE_CTS_RELAY_URL }}
+        run: bash scripts/ci/build-android.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kumm-android-review
+          path: kumm-test.apk
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: (inputs.profil || 'play') == 'play'
+        with:
+          name: kumm-play-essai
+          path: |
+            kumm-play-unsigned.aab
+            mapping.txt
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.profil == 'play'
+        with:
+          name: kumm-play-aab-signe
+          path: kumm-play.aab
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.profil == 'sideload' && inputs.publier
+        with:
+          name: kumm-apk-sideload-signe
+          path: kumm.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  publication:
+    needs: apk
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.profil == 'sideload' && inputs.publier
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: kumm-publication-apk
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Outils Android 36
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ] || [ ! -d "$ANDROID_HOME/build-tools/36.0.0" ]; then
+            ( set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null ) || true
+            "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: kumm-apk-sideload-signe
+          path: kumm-candidat
+      - name: Préparer la release en brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KUMM_ALLOW_CERT_CHANGE: ${{ inputs.nouvelle_signature }}
+        run: |
+          mv kumm-candidat/kumm.apk kumm.apk
+          bash scripts/ci/android-release.sh prepare
+          bash scripts/ci/android-release.sh publish

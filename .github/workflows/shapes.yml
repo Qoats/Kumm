@@ -1,0 +1,46 @@
+# Données de carte OpenStreetMap, vérifiées hors ligne sur les PR et actualisées chaque nuit.
+name: Tracés des lignes
+
+on:
+  pull_request:
+    paths: [data/**, scripts/build-shapes.mjs, scripts/build-rail.mjs, scripts/validate-geodata.mjs, .github/workflows/shapes.yml]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Télécharger les tracés et enregistrer les changements sur main (sinon vérifier les données actuelles)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.publier)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node scripts/validate-geodata.mjs
+
+  actualisation:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publier))
+    permissions:
+      contents: write
+    concurrency:
+      group: kumm-traces-main
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Télécharger les tracés et enregistrer les changements
+        run: bash scripts/ci/refresh-shapes.sh

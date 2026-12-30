@@ -1,0 +1,60 @@
+# kumm.fr : site de présentation (dossier vitrine/) sur GitHub Pages.
+#
+# L'application web (app.kumm.fr) est publiée par un autre dépôt, « Kumm App », qui construit l'application à partir
+# du code de ce dépôt et des horaires ouverts de transport.data.gouv.fr (voir docs/GITHUB-PAGES.md).
+# Ici, on vérifie que l'application se construit toujours (sans la déployer), et on publie la vitrine.
+name: Site de présentation (GitHub Pages)
+
+on:
+  pull_request:
+    paths: [web/**, shared/**, data/**, vitrine/**, scripts/**, package.json, package-lock.json, vite.config.ts, .github/workflows/pages.yml]
+  push:
+    branches: [main]
+    paths: [vitrine/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verification-application:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Construit l'application web et télécharge les horaires ouverts, comme le fait le dépôt de l'application.
+      - run: npm run build:pages
+      # Garde-fou : une construction sans le mode statique (VITE_STATIC=1) afficherait l'ancienne interface sans horaires.
+      - run: grep -rlq "data/manifest.json" dist/pages/assets || { echo "Construction sans le mode statique"; exit 1; }
+      - run: test -s dist/pages/data/manifest.json
+
+  presentation:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # vitrine/CNAME contient « kumm.fr »
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: vitrine
+      - id: deployment
+        uses: actions/deploy-pages@v4
