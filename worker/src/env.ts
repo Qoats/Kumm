@@ -32,4 +32,7 @@ export interface Env {
   PLAY_INTEGRITY_ACCEPT_BASIC?: string;
   INTEGRITY_REQUIRED?: string;
   INTEGRITY_SESSION_S?: string;
+
+  /** Clé de compte de service Firebase (secret) : notifications push des alertes trafic et de passage */
+  FCM_SERVICE_ACCOUNT?: string;
 }

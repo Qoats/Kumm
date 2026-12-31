@@ -37,6 +37,8 @@ export interface Settings {
   /** 1 : les routes relayées exigent une session d'intégrité (Authorization: Bearer …) */
   integrityRequired: boolean;
   integritySessionS: number;
+  /** JSON du compte de service Firebase (FCM) ; vide = alertes push désactivées */
+  fcmServiceAccount: string;
 }
 
 const num = (v: string | undefined, d: number): number => {
@@ -79,5 +81,6 @@ export function settings(env: Env): Settings {
     integrityAcceptBasic: env.PLAY_INTEGRITY_ACCEPT_BASIC === "1",
     integrityRequired: env.INTEGRITY_REQUIRED === "1",
     integritySessionS: Math.max(60, num(env.INTEGRITY_SESSION_S, 3600)),
+    fcmServiceAccount: (env.FCM_SERVICE_ACCOUNT ?? "").trim(),
   };
 }

@@ -33,6 +33,11 @@ export const SCHEMA = [
   // mêmes tables que src/reports.ts (REPORTS_SCHEMA)
   "CREATE TABLE report (stop TEXT NOT NULL, kind TEXT NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (stop, kind))",
   "CREATE TABLE report_vote (stop TEXT NOT NULL, kind TEXT NOT NULL, who TEXT NOT NULL, vote TEXT NOT NULL, PRIMARY KEY (stop, kind, who))",
+  // mêmes tables que src/alerts.ts (ALERTS_SCHEMA) et src/arrivals.ts (ARRIVALS_SCHEMA)
+  "CREATE TABLE alert_sub (token TEXT PRIMARY KEY, lines TEXT NOT NULL, works INTEGER NOT NULL, at INTEGER NOT NULL)",
+  "CREATE TABLE alert_seen (id TEXT PRIMARY KEY)",
+  "CREATE TABLE alert_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)",
+  "CREATE TABLE arrival_watch (k TEXT PRIMARY KEY, token TEXT NOT NULL, refs TEXT NOT NULL, stop TEXT NOT NULL, line TEXT NOT NULL, dest TEXT NOT NULL, at INTEGER NOT NULL, lead INTEGER NOT NULL, created INTEGER NOT NULL)",
 ];
 
 export function memoryDb(): DatabaseSync {

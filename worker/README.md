@@ -27,7 +27,18 @@ Secrets (jamais dans le dépôt) :
 ```sh
 wrangler secret put CTS_TOKEN                        # jeton SIRI de la CTS
 wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT   # JSON du compte de service Google (une ligne)
+wrangler secret put FCM_SERVICE_ACCOUNT              # JSON du compte de service Firebase (alertes push)
 ```
+
+## Alertes push (optionnel)
+
+`POST /api/alerts { token, enabled, works, lines }` et `POST /api/arrival { token, refs, stop, line, dest, at, lead }`
+(ou `{ token, cancel: true, refs, line, dest }`) sont traités dans le Durable Object : abonnements et alertes de passage
+vivent en SQLite (`alert_sub`, `alert_seen`, `arrival_watch`). À chaque alarme (toutes les 30 s, après la collecte), les
+nouvelles perturbations CTS sont comparées à celles déjà vues et notifiées via Firebase Cloud Messaging (API HTTP v1,
+OAuth2 scope `firebase.messaging`, jeton mis en cache en mémoire) ; chaque alerte de passage est recalée sur les
+horaires en temps réel et déclenchée quand elle approche. Jeton FCM invalide (application désinstallée) : abonnement
+retiré. Sans `FCM_SERVICE_ACCOUNT`, les deux routes répondent 503 et `/health` indique `alertes.actives: false`.
 
 En local, copier `.dev.vars.example` en `.dev.vars` (ignoré par Git).
 
@@ -39,6 +50,7 @@ En local, copier `.dev.vars.example` en `.dev.vars` (ignoré par Git).
 | `GET /api/stats`, `/poi/velhop`, `/poi/pr`, `/poi/velhop-forecast`, `/poi/pr-forecast`, `/api/widget/*` | ponctualité, P+R, Vélhop, prévisions, widgets Android |
 | `GET /api/trip?id=…` ou `?stop=…&line=…&dest=…` | détail d'une course pour un trajet suivi (port de `server/trips.ts`) |
 | `POST /api/report`, `GET /api/reports?stop=…` | signalements des voyageurs, en SQLite (port de `server/reports.ts`, clés héritées refusées) |
+| `POST /api/alerts`, `POST /api/arrival` | abonnement aux alertes trafic par lignes et alerte avant un passage (notifications push Firebase, SQLite) |
 | `GET /geo/address`, `/geo/walk`, `/geo/bike`, `/geo/transit`, `/geo/weather` | relais Géoplateforme (BAN), OSRM, Transitous, Open-Meteo, avec cache d'edge (port de `server/geo.ts`) |
 | `POST /api/integrity/challenge`, `/api/integrity/session` | Play Integrity (voir ci-dessous) |
 | `GET /api/kumm-mode`, `/health` | mode du relais et supervision (sans secret ni donnée de visiteur) |
@@ -70,3 +82,9 @@ sessions sont stockés dans SQLite (seul le SHA-256 des jetons de session est co
 de l'isolat. `/health` expose l'état `play_integrity` (`active`, `defis_en_attente`, `sessions`, `exige_relais`).
 
 `PLAY_INTEGRITY_ACCEPT_BASIC=1` accepte aussi `MEETS_BASIC_INTEGRITY` (appareils non certifiés) : essai seulement.
+
+Côté application Android, le lancement manuel du workflow « APK Android » avec l'option `play_integrity` active
+`VITE_PLAY_INTEGRITY_ENABLED=1` et transmet `VITE_INTEGRITY_CHALLENGE_URL` / `VITE_INTEGRITY_SESSION_URL`
+(`https://api.kumm.fr/api/integrity/...`) ; la variable Actions `VITE_PLAY_INTEGRITY_PROJECT_NUMBER` (numéro du projet
+Google Cloud lié à l'app dans Play Console) complète la configuration. Sans elle, le client reste simplement sans
+Play Integrity.

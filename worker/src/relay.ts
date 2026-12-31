@@ -17,6 +17,9 @@ import { widgetData } from "./widgets";
 import { bearerToken, exchangeIntegrity, IntegrityStore, INTEGRITY_SCHEMA, integrityConfigured, verifyIntegrityToken } from "./integrity";
 import { ReportsStore, REPORTS_SCHEMA } from "./reports";
 import { tripAt, tripById } from "./trips";
+import { AlertsStore, ALERTS_SCHEMA } from "./alerts";
+import { ArrivalsStore, ARRIVALS_SCHEMA } from "./arrivals";
+import { fcmConfigured } from "./fcm";
 import type { Sql } from "./sql";
 
 interface Collected<T> { at: number; value: T }
@@ -41,6 +44,8 @@ export class RelayState extends DurableObject<Env> {
   private fcPr: Forecaster;
   private integrity: IntegrityStore;
   private reports: ReportsStore;
+  private alerts: AlertsStore;
+  private arrivals: ArrivalsStore;
 
   private traffic?: Collected<CtsResult>;
   private trafficItems: TrafficMessage[] = [];
@@ -69,6 +74,8 @@ export class RelayState extends DurableObject<Env> {
     this.fcPr = new Forecaster(this.sql, "pr");
     this.integrity = new IntegrityStore(this.sql);
     this.reports = new ReportsStore(this.sql);
+    this.alerts = new AlertsStore(this.sql, this.s);
+    this.arrivals = new ArrivalsStore(this.sql, this.s);
     ctx.blockConcurrencyWhile(async () => { this.initSchema(); this.loadPersisted(); });
   }
 
@@ -83,6 +90,8 @@ export class RelayState extends DurableObject<Env> {
       "CREATE TABLE IF NOT EXISTS fc_now (kind TEXT NOT NULL, id TEXT NOT NULL, a REAL NOT NULL, b REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id))",
       ...INTEGRITY_SCHEMA,
       ...REPORTS_SCHEMA,
+      ...ALERTS_SCHEMA,
+      ...ARRIVALS_SCHEMA,
     ];
     for (const q of stmts) this.sql.exec(q);
   }
@@ -110,11 +119,26 @@ export class RelayState extends DurableObject<Env> {
   private pollMs(): number { return Math.max(20, this.s.etPollS || 30) * 1000; }
 
   async alarm(): Promise<void> {
-    try { await this.ensureCollecting(); }
-    catch (e) {
+    try {
+      await this.ensureCollecting();
+      // Alertes push et alertes de passage : après la collecte, sur la même alarme (toutes les 30 s)
+      await this.runNotifications(Date.now());
+    } catch (e) {
       console.error("Collecte :", describeError(e));
       try { await this.ctx.storage.setAlarm(Date.now() + this.pollMs()); } catch { /* réessai au prochain réveil */ }
     }
+  }
+
+  /** Annonce les nouvelles perturbations (FCM) et prévient avant les passages suivis ; sans clé Firebase, ne fait rien. */
+  private async runNotifications(now: number): Promise<void> {
+    if (!fcmConfigured(this.s)) return;
+    try {
+      const fresh = freshOf(this.traffic, now);
+      await this.alerts.round(fresh ? this.trafficItems : null);
+    } catch (e) { console.warn("Alertes trafic :", describeError(e)); }
+    try {
+      await this.arrivals.round(this.rt, this.alerts, now);
+    } catch (e) { console.warn("Alertes de passage :", describeError(e)); }
   }
 
   /**
@@ -288,7 +312,9 @@ export class RelayState extends DurableObject<Env> {
       poi: { pr_disponible: Boolean(act), velhop_disponible: Boolean(vel) },
       prevision_velhop: this.fcVelhop.status(), prevision_pr: this.fcPr.status(), ponctualite: this.punctuality.status(),
       play_integrity: { active: integrityConfigured(this.s), ...this.integrity.status(now), exige_relais: this.s.integrityRequired },
-      signalements: this.reports.status()
+      signalements: this.reports.status(),
+      alertes: this.alerts.status(),
+      alertes_passage: this.arrivals.status()
     };
   }
 
@@ -323,6 +349,17 @@ export class RelayState extends DurableObject<Env> {
     const jsonMsg = (status: number, message: string): CtsResult => ({ status, type: "application/json; charset=utf-8", body: JSON.stringify({ message }) });
 
     if (p === "/status") return json(this.health(now));
+
+    /* ---------------- alertes push (trafic et passage) ---------------- */
+    if (p === "/alerts" || p === "/arrival") {
+      let body: unknown;
+      try { body = JSON.parse(await request.text()); } catch { return text(400, "Requête invalide"); }
+      const enabled = (body as { enabled?: boolean } | null)?.enabled;
+      if (p === "/alerts" && !this.s.traffic && enabled !== false) return text(503, "Prochainement disponible");
+      if (p === "/arrival" && !this.s.live && enabled !== false) return text(503, "Alertes de passage CTS indisponibles");
+      const r = p === "/alerts" ? this.alerts.subscribe(body, now) : this.arrivals.watch(body, now);
+      return { status: r.status, type: "application/json; charset=utf-8", body: JSON.stringify({ ok: r.status === 200, message: r.msg }) };
+    }
 
     /* ---------------- signalements des voyageurs (routes internes appelées par le Worker) ---------------- */
     if (p === "/report") {

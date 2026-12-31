@@ -34,9 +34,12 @@
     "PLAY_INTEGRITY_PACKAGE": "fr.kumm.app",
     "INTEGRITY_SESSION_S": "3600",
     "PLAY_INTEGRITY_ACCEPT_BASIC": "0",
-    "INTEGRITY_REQUIRED": "0"
+    "INTEGRITY_REQUIRED": "0",
+    // Empreinte SHA-256 du certificat de signature de l'APK distribué (hors Play), lue par scripts/android/apk-cert.py
+    "PLAY_INTEGRITY_CERT_SHA256": "cac075d3af03b563580818104dfd7870eae4df3c5501230d41dc6aef4fe3c1fd"
   },
-  // Secrets (jamais dans ce fichier) : wrangler secret put CTS_TOKEN ; wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT
+  // Secrets (jamais dans ce fichier) : wrangler secret put CTS_TOKEN ; wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT ;
+  // wrangler secret put FCM_SERVICE_ACCOUNT (clé de compte de service Firebase pour les alertes push)
   "durable_objects": {
     "bindings": [
       {

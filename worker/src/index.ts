@@ -161,9 +161,9 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
       },
     });
   }
-  // seules écritures possibles : Play Integrity (défi, session) et signalements (POST /api/report)
+  // seules écritures possibles : Play Integrity (défi, session), signalements (POST /api/report), alertes push
   const isIntegrityPath = p.startsWith("/api/integrity/");
-  const isWrite = req.method === "POST" && (isIntegrityPath || p === "/api/report");
+  const isWrite = req.method === "POST" && (isIntegrityPath || p === "/api/report" || p === "/api/alerts" || p === "/api/arrival");
   if (req.method !== "GET" && req.method !== "HEAD" && !isWrite) return text(405, "Méthode non autorisée", cors);
 
   if (p === "/api/kumm-mode") {
@@ -194,6 +194,13 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     if (!(await integrityAllowed(env, req.headers.get("Authorization")))) {
       return text(401, "Session d'intégrité requise", { ...cors, "Cache-Control": "no-store" });
     }
+  }
+
+  // Alertes push (FCM) : abonnement aux perturbations d'une ligne, alerte avant un passage
+  if ((p === "/api/alerts" || p === "/api/arrival") && req.method === "POST") {
+    const body = await readBody(req, 4096);
+    if (body === null) return text(413, "Requête trop longue", { ...cors, "Cache-Control": "no-store" });
+    return askRelay(env, p === "/api/alerts" ? "/alerts" : "/arrival", { ...cors, "Cache-Control": "no-store" }, { method: "POST", body });
   }
 
   // Signalements des voyageurs : POST /api/report { stop, kind, device, vote? }, GET /api/reports?stop=… (X-Kumm-Device)

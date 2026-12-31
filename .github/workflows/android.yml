@@ -76,6 +76,11 @@ jobs:
       - name: Construire et vérifier (sans secret)
         env:
           VITE_CTS_RELAY_URL: ${{ vars.VITE_CTS_RELAY_URL }}
+          # Play Integrity (option « play_integrity » du lancement manuel) : numéro du projet Google Cloud en variable
+          # Actions VITE_PLAY_INTEGRITY_PROJECT_NUMBER ; sans lui, le client désactive simplement Play Integrity.
+          VITE_PLAY_INTEGRITY_PROJECT_NUMBER: ${{ vars.VITE_PLAY_INTEGRITY_PROJECT_NUMBER }}
+          VITE_INTEGRITY_CHALLENGE_URL: https://api.kumm.fr/api/integrity/challenge
+          VITE_INTEGRITY_SESSION_URL: https://api.kumm.fr/api/integrity/session
         run: bash scripts/ci/build-android.sh build
       - name: Signer les artefacts (lancement manuel sur main)
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'

@@ -12,6 +12,10 @@
  */
 import type { Settings } from "./config";
 import type { Sql } from "./sql";
+import { b64url, googleAccessToken, parseServiceAccount, type FetchLike } from "./google";
+
+export { b64url, parseServiceAccount };
+export type { FetchLike };
 
 /** Tables SQLite du protocole (créées par le Durable Object au démarrage). */
 export const INTEGRITY_SCHEMA = [
@@ -21,13 +25,6 @@ export const INTEGRITY_SCHEMA = [
 
 const CHALLENGE_TTL_MS = 5 * 60_000;
 const enc = new TextEncoder();
-
-/** Base64 sans rembourrage, alphabet URL (défis et jetons de session). */
-export function b64url(bytes: Uint8Array): string {
-  let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
 
 function randomBytes(n: number): Uint8Array {
   const out = new Uint8Array(n);
@@ -133,79 +130,17 @@ export interface IntegrityVerdict {
   error?: string;
 }
 
-export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
-
 const GOOGLE_URL = "https://playintegrity.googleapis.com/v1/";
-const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const INTEGRITY_SCOPE = "https://www.googleapis.com/auth/playintegrity";
 
-interface ServiceAccount { email: string; keyPem: string }
-
-// Délimiteurs PEM écrits en deux morceaux : le contrôle de secrets du dépôt Kumm refuse le texte « BEGIN … PRIVATE KEY ».
-const PKCS8_BEGIN = /^-----BEGIN ([A-Z ]*)PRIVATE KEY-----/m;
-const PKCS8_END = /-----END ([A-Z ]*)PRIVATE KEY-----/;
-const pgp = (m: RegExpExecArray | null): boolean => Boolean(m) && m![1] === "";
-
-/** Compte de service Google (JSON d'une clé téléchargée dans la console Cloud) ; null si absent ou illisible. */
-export function parseServiceAccount(raw: string): ServiceAccount | null {
-  if (!raw.trim()) return null;
-  try {
-    const j = JSON.parse(raw) as Record<string, unknown>;
-    const email = j["client_email"], pem = j["private_key"];
-    if (typeof email !== "string" || !email.includes("@") || typeof pem !== "string") return null;
-    // clé PKCS#8 uniquement (format des clés de compte de service Google)
-    if (!pgp(PKCS8_BEGIN.exec(pem)) || !pgp(PKCS8_END.exec(pem))) return null;
-    return { email, keyPem: pem };
-  } catch {
-    return null;
-  }
-}
-
 export const integrityConfigured = (s: Settings): boolean => parseServiceAccount(s.integrityServiceAccount) !== null;
-
-function pemToPkcs8(pem: string): Uint8Array {
-  const raw = atob(pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s+/g, ""));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
-/** Assertion JWT RS256 du compte de service (échange « jwt-bearer » contre un jeton d'accès OAuth2). */
-async function serviceAccountJwt(sa: ServiceAccount, now: number): Promise<string> {
-  const key = await crypto.subtle.importKey("pkcs8", pemToPkcs8(sa.keyPem), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
-  const iat = Math.floor(now / 1000);
-  const head = b64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
-  const claims = b64url(enc.encode(JSON.stringify({ iss: sa.email, scope: INTEGRITY_SCOPE, aud: GOOGLE_TOKEN_URL, iat, exp: iat + 3600 })));
-  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(head + "." + claims)));
-  return head + "." + claims + "." + b64url(sig);
-}
-
-/** Jeton d'accès OAuth2 Google du compte de service (un par échange de session : une requête de plus par heure et par client). */
-async function googleAccessToken(sa: ServiceAccount, fetchFn: FetchLike, now: number): Promise<{ token?: string; error?: string }> {
-  try {
-    const assertion = await serviceAccountJwt(sa, now);
-    const r = await fetchFn(GOOGLE_TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }).toString(),
-    });
-    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-    const token = typeof j["access_token"] === "string" ? j["access_token"] : "";
-    if (!r.ok || !token) {
-      const detail = [j["error"], j["error_description"]].filter(x => typeof x === "string").join(" ");
-      return { error: `HTTP ${r.status} ${detail}`.trim() };
-    }
-    return { token };
-  } catch {
-    return { error: "jeton OAuth Google injoignable" };
-  }
-}
 
 /** Vérifie un jeton auprès de Google Play Integrity (compte de service détenu par le Worker, jamais par l'application). */
 export async function verifyIntegrityToken(s: Settings, token: string, fetchFn: FetchLike = fetch, now = Date.now()): Promise<IntegrityVerdict> {
   const sa = parseServiceAccount(s.integrityServiceAccount);
   if (!sa) return { certificates: [], meetsDevice: false, meetsBasic: false, error: "Compte de service Play Integrity invalide" };
-  const auth = await googleAccessToken(sa, fetchFn, now);
+  // un jeton d'accès par échange de session : une requête de plus par heure et par client
+  const auth = await googleAccessToken(sa, INTEGRITY_SCOPE, fetchFn, now);
   if (!auth.token) return { certificates: [], meetsDevice: false, meetsBasic: false, error: auth.error };
   const url = GOOGLE_URL + encodeURIComponent(s.integrityPackage) + ":decodeIntegrityToken";
   const ctl = new AbortController();
