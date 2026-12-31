@@ -20,7 +20,7 @@ export async function serveStatic(res: ServerResponse, pathname: string): Promis
   try { p = path.normalize(decodeURIComponent(pathname)); } catch { return send(res, 400, "text/plain", "Adresse invalide"); }
   if (p === "/" || p === path.sep) p = "/index.html";
   const file = path.join(WEB, p);
-  if (!file.startsWith(WEB)) return send(res, 403, "text/plain", "Interdit");
+  if (file !== WEB && !file.startsWith(WEB + path.sep)) return send(res, 403, "text/plain", "Interdit");
   try {
     const st = await fs.promises.stat(file);
     if (!st.isFile()) throw new Error("pas un fichier");
