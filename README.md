@@ -47,7 +47,7 @@ Avec le relais configuré, Kumm affiche aussi les infos trafic CTS, les places l
 ## Vie privée
 
 - L’éditeur ne collecte aucune donnée relative aux favoris, aux adresses enregistrées, aux réglages ou à l’historique de navigation. Les fonctions hors ligne traitent ces informations sur l’appareil.
-- Les services en ligne reçoivent les informations nécessaires à leurs requêtes. Sur [app.kumm.fr](https://app.kumm.fr), l’hébergeur reçoit aussi les données techniques nécessaires pour servir les pages et les horaires.
+- Les services en ligne, dont le relais Kumm (`api.kumm.fr`) lorsqu’il est configuré, reçoivent les informations nécessaires à leurs requêtes. Sur [app.kumm.fr](https://app.kumm.fr), l'hébergeur reçoit aussi les données techniques nécessaires pour servir les pages et les horaires.
 - [Politique de confidentialité](https://kumm.fr/confidentialite.html).
 
 ## Données et licences
@@ -59,6 +59,7 @@ Avec le relais configuré, Kumm affiche aussi les infos trafic CTS, les places l
 | Fonds de carte, tracés des lignes, voies ferrées, cheminements | © contributeurs OpenStreetMap ([ODbL](https://www.openstreetmap.org/copyright)) |
 | Adresses | [Référentiel adresse de l’Eurométropole de Strasbourg](https://data.strasbourg.eu/explore/dataset/referentiel_adresse_eurometrostras/information/) (Licence Ouverte 2.0) et Base Adresse Nationale, via la Géoplateforme de l’IGN |
 | Parkings relais | Eurométropole de Strasbourg, open data |
+| Stations Vélhop | nextbike (flux GBFS) |
 
 Le code de Kumm est publié sous [licence MIT](LICENSE). Les données gardent les conditions de leurs producteurs.
 

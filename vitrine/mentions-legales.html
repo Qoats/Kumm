@@ -14,22 +14,23 @@
 <header><a href="/"><img src="/logo.svg" alt="">Kumm</a></header>
 <main>
 <h1>Mentions légales</h1>
-<p class="date">Dernière mise à jour : 30 décembre 2026</p>
+<p class="date">Dernière mise à jour : 31 décembre 2026</p>
 
 <h2>Éditeur</h2>
 <p>Kumm (kumm.fr et app.kumm.fr) est un projet personnel, gratuit et non commercial, édité à titre non professionnel sous le nom <strong>Qoats</strong>.</p>
 <p>Contact de l’éditeur : <a href="mailto:contact@qoats.org">contact@qoats.org</a></p>
 
 <h2>Hébergement</h2>
-<p>kumm.fr et app.kumm.fr sont hébergés par GitHub Pages.<br>GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br><a href="https://docs.github.com/fr/site-policy/github-terms/github-terms-of-service">Conditions d’utilisation de GitHub</a></p>
+<p>kumm.fr et app.kumm.fr sont hébergés par GitHub Pages.<br>GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br>Pour l’Espace économique européen et le Royaume-Uni : GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Pays-Bas.<br><a href="https://docs.github.com/fr/site-policy/github-terms/github-terms-of-service">Conditions d’utilisation de GitHub</a> · <a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement">Déclaration de confidentialité de GitHub</a></p>
+<p>Le relais api.kumm.fr, utilisé par l’application Android pour les données en direct, est exploité par l’éditeur.</p>
 
 <h2>Indépendance</h2>
-<p>Kumm n’est ni édité, ni approuvé, ni affilié à la Compagnie des Transports Strasbourgeois (CTS) ni à l’Eurométropole de Strasbourg. Les noms CTS, Vélhop et les noms des lignes appartiennent à leurs propriétaires et ne sont utilisés que pour désigner le réseau. Les titres de transport sont disponibles auprès des services officiels de la CTS.</p>
+<p>Kumm n’est ni édité, ni approuvé, ni affilié à la Compagnie des Transports Strasbourgeois (CTS), à la SNCF ni à l’Eurométropole de Strasbourg. Les noms CTS, SNCF, TER, Vélhop et les noms des lignes appartiennent à leurs propriétaires et ne sont utilisés que pour désigner le réseau. Les titres de transport sont disponibles auprès des services officiels de la CTS.</p>
 
 <h2>Conditions d’utilisation</h2>
 <p>L’utilisation de Kumm est soumise aux conditions ci-dessous.</p>
 <ul>
-  <li><b>Informations indicatives.</b> Les horaires théoriques publiés en données ouvertes servent à calculer les itinéraires et à estimer la position des véhicules. Aucun suivi GPS des véhicules n’est utilisé. Retards, suppressions et perturbations ne sont pas pris en compte. Les informations peuvent être incomplètes ou fausses : en cas de doute, l’affichage en station et les informations officielles de la CTS font référence.</li>
+  <li><b>Informations indicatives.</b> Les horaires théoriques publiés en données ouvertes servent à calculer les itinéraires et à estimer la position des véhicules. Pour les bus et les trams, lorsque le relais Kumm est disponible, les estimations en direct fournies par la CTS peuvent enrichir les prochains passages, les positions des véhicules et les informations de perturbation ; les horaires TER restent théoriques. La position d’un véhicule sur la carte est une estimation : aucune position GPS de voyageur n’est utilisée pour la fournir. Les informations peuvent être incomplètes ou fausses : en cas de doute, l’affichage en station et les informations officielles de la CTS ou de la SNCF font référence.</li>
   <li><b>Pas de garantie.</b> Kumm est un projet personnel et gratuit. Il n’est pas responsable d’un retard, d’une correspondance manquée ou de toute autre conséquence liée à l’utilisation de ces informations.</li>
   <li><b>Disponibilité.</b> Le service peut être interrompu ou modifié à tout moment, par exemple pour une mise à jour ou si une source de données ne répond plus.</li>
   <li><b>Usage normal.</b> Kumm est fait pour être utilisé par des personnes. Il est interdit de chercher à surcharger le site ou les services qu’il utilise, ou à contourner leurs protections.</li>
@@ -37,18 +38,24 @@
 
 <h2>Sources des données</h2>
 <ul>
-  <li>Horaires théoriques, arrêts et lignes du réseau urbain : CTS / Eurométropole de Strasbourg, données ouvertes sous <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>, publiées sur <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts">transport.data.gouv.fr</a>. Kumm n’utilise pas les interfaces en temps réel de la CTS.</li>
+  <li>Horaires théoriques, arrêts et lignes du réseau urbain : CTS / Eurométropole de Strasbourg, données ouvertes sous <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>, publiées sur <a href="https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts">transport.data.gouv.fr</a>. Les estimations en direct des bus et trams et les informations de perturbation proviennent des interfaces SIRI Lite de la CTS ; lorsqu’il est activé, le relais Kumm les relaie sans donner accès aux interfaces d’origine. Kumm n’est ni édité ni approuvé par la CTS.</li>
   <li>Gares et horaires théoriques des trains TER : SNCF Voyageurs, données ouvertes publiées sur transport.data.gouv.fr sous licence <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>. Kumm n’est pas affilié à la SNCF ; les noms SNCF et TER désignent seulement la source et le type de train.</li>
   <li>Parkings relais : Eurométropole de Strasbourg (Licence Ouverte).</li>
   <li>Stations Vélhop : flux GBFS de nextbike.</li>
-  <li>Adresses : Base Adresse Nationale (Licence Ouverte).</li>
+  <li>Adresses : référentiel d’adresses de la Ville et de l’Eurométropole de Strasbourg (Licence Ouverte 2.0) et Base Adresse Nationale, via la Géoplateforme de l’IGN.</li>
   <li>Cartes, tracés des lignes, voies ferrées et itinéraires à pied et à vélo : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL).</li>
     <li>Fond de carte et carte du guidage (tuiles vectorielles) : <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, d’après les données OpenStreetMap.</li>
   <li>Polices de caractères : Plus Jakarta Sans, Noto Sans (SIL Open Font License).</li>
 </ul>
 
+<h2>Propriété intellectuelle</h2>
+<p>Le code source de Kumm est publié sous <a href="https://github.com/Qoats/Kumm/blob/main/LICENSE">licence MIT</a>. Le nom Kumm, son logo et les textes propres au site appartiennent à l’éditeur. Les marques, logos et noms cités appartiennent à leurs propriétaires respectifs et ne sont mentionnés que pour désigner les réseaux, services ou sources de données.</p>
+
 <h2>Protection des données</h2>
 <p>Voir la <a href="/confidentialite.html">politique de confidentialité</a>.</p>
+
+<h2>Droit applicable</h2>
+<p>Les présentes mentions et l’utilisation de Kumm sont soumises au droit français.</p>
 </main>
 <footer><a href="/">Accueil</a> · <a href="/confidentialite.html">Confidentialité</a></footer>
 </div>
