@@ -23,8 +23,12 @@ export const KINDS: Record<string, number> = { lift: 48 * 3600_000, ticket: 48 *
 const MIN_CONFIRM = 2, PER_HOUR = 20, PER_IP_HOUR = 40, MAX_STOPS = 5000;
 
 interface Report { kind: string; first: number; last: number; yes: string[]; no: string[] }
-let reports: Record<string, Report[]> = {};
-try { reports = JSON.parse(fs.readFileSync(FILE, "utf8")) as typeof reports; } catch { /* premier démarrage */ }
+/** Sans prototype : un arrêt nommé « constructor » ou « __proto__ » reste une simple entrée, jamais une propriété héritée. */
+let reports: Record<string, Report[]> = Object.create(null);
+try {
+  const loaded = JSON.parse(fs.readFileSync(FILE, "utf8")) as Record<string, Report[]>;
+  for (const [stop, list] of Object.entries(loaded)) if (typeof stop === "string" && Array.isArray(list)) reports[stop] = list;
+} catch { /* premier démarrage */ }
 const sent = new Map<string, number[]>();
 // limites d'envoi : rien n'est gardé plus d'une heure (ni l'adresse IP, ni l'identifiant haché)
 setInterval(() => { const now = Date.now(); for (const [k, v] of sent) if (now - v[v.length - 1] > 3600_000) sent.delete(k); }, 10 * 60_000).unref();
@@ -50,12 +54,14 @@ function prune(now: number): void {
 }
 
 const STOP = /^[\w:.\- ]{1,40}$/, DEVICE = /^[a-f0-9]{16,64}$/i;
+/** Noms de clés hérités (constructor, __proto__, prototype) refusés par prudence, même si l'objet est sans prototype. */
+const SAFE_STOP = (s: string): boolean => STOP.test(s) && s !== "constructor" && s !== "__proto__" && s !== "prototype";
 const hashOf = (device: string): string => crypto.createHash("sha256").update("kumm-report|" + device).digest("hex").slice(0, 16);
 
 export function receiveReport(body: unknown, ip: string, now = Date.now()): { status: number; msg: string } {
   const b = (typeof body === "object" && body ? body : {}) as Record<string, unknown>;
   const stop = String(b["stop"] ?? ""), kind = String(b["kind"] ?? ""), device = String(b["device"] ?? ""), vote = b["vote"];
-  if (!STOP.test(stop) || !(kind in KINDS) || !DEVICE.test(device) || (vote !== undefined && vote !== "yes" && vote !== "no")) { stats.refuses++; return { status: 400, msg: "Signalement invalide" }; }
+  if (!SAFE_STOP(stop) || !Object.hasOwn(KINDS, kind) || !DEVICE.test(device) || (vote !== undefined && vote !== "yes" && vote !== "no")) { stats.refuses++; return { status: 400, msg: "Signalement invalide" }; }
   const who = hashOf(device), byIp = "ip|" + ip;
   const times = (sent.get(who) ?? []).filter(t => now - t < 3600_000), ipTimes = (sent.get(byIp) ?? []).filter(t => now - t < 3600_000);
   if (times.length >= PER_HOUR || ipTimes.length >= PER_IP_HOUR) { stats.refuses++; return { status: 429, msg: "Trop de signalements : réessayez plus tard" }; }
@@ -80,6 +86,7 @@ export function receiveReport(body: unknown, ip: string, now = Date.now()): { st
 
 /** Signalements d'un arrêt : confirmés (montrés à tous) ; non confirmés seulement à l'appareil qui les a faits (mine) */
 export function reportsFor(stop: string, device: string, now = Date.now()): { kind: string; since: number; n: number; mine: boolean; shown: boolean }[] {
+  if (!SAFE_STOP(stop)) return [];
   prune(now);
   const who = DEVICE.test(device) ? hashOf(device) : "";
   return (reports[stop] ?? []).map(r => ({ kind: r.kind, since: r.first, n: r.yes.length, mine: !!who && (r.yes.includes(who) || r.no.includes(who)), shown: r.yes.length >= MIN_CONFIRM }))

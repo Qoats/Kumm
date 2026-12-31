@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Deux commandes, deux étapes du workflow :
+#   build  construit et vérifie les artefacts (aucun secret : les PR peuvent l'exécuter) ;
+#   sign   signe l'AAB Play ou l'APK sideload (secrets réservés aux lancements manuels sur main).
+# La configuration Firebase (google-services.json) est préparée par une étape dédiée du workflow.
+
+command="${1:-build}"
+case "$command" in
+  build) ;;
+  sign) ;;
+  *) exit 2 ;;
+esac
+
 VERSION_CODE=$(( KUMM_ANDROID_VERSION_BASE + GITHUB_RUN_NUMBER ))
 export VERSION_CODE
 case "$PROFILE" in
@@ -13,46 +25,52 @@ case "$PROFILE" in
   *) exit 2 ;;
 esac
 
-npm ci
-npx cap add android
-
 trusted_manual=false
 if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]]; then
   trusted_manual=true
-  if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
-    node scripts/android/firebase-android.mjs
-    export VITE_PUSH=1
-  fi
 fi
-
-node scripts/android/prepare-android.mjs "$PROFILE" "$VERSION_CODE"
-npm run build:android
-(cd android && ./gradlew --max-workers=2 testDebugUnitTest assembleDebug)
-cp android/app/build/outputs/apk/debug/app-debug.apk kumm-test.apk
-python3 scripts/android/check-android-package.py kumm-test.apk
 
 analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 build_tools="$ANDROID_HOME/build-tools/36.0.0"
-if [[ "$PROFILE" == play ]]; then
-  (cd android && ./gradlew --max-workers=2 bundleRelease)
-  cp android/app/build/outputs/mapping/release/mapping.txt mapping.txt
-  test -s mapping.txt
-  cp android/app/build/outputs/bundle/release/app-release.aab kumm-play-unsigned.aab
-  python3 scripts/android/check-android-package.py kumm-play-unsigned.aab
-  permissions="$("$analyzer" manifest permissions kumm-test.apk)"
-  if grep -Eq 'REQUEST_INSTALL_PACKAGES|FOREGROUND_SERVICE|POST_NOTIFICATIONS' <<<"$permissions"; then
-    echo 'Le profil Play contient une autorisation interdite.' >&2
-    exit 1
+
+if [[ "$command" == build ]]; then
+  npm ci
+  npx cap add android
+
+  node scripts/android/prepare-android.mjs "$PROFILE" "$VERSION_CODE"
+  npm run build:android
+  (cd android && ./gradlew --max-workers=2 testDebugUnitTest assembleDebug)
+  cp android/app/build/outputs/apk/debug/app-debug.apk kumm-test.apk
+  python3 scripts/android/check-android-package.py kumm-test.apk
+
+  if [[ "$PROFILE" == play ]]; then
+    (cd android && ./gradlew --max-workers=2 bundleRelease)
+    cp android/app/build/outputs/mapping/release/mapping.txt mapping.txt
+    test -s mapping.txt
+    cp android/app/build/outputs/bundle/release/app-release.aab kumm-play-unsigned.aab
+    python3 scripts/android/check-android-package.py kumm-play-unsigned.aab
+    permissions="$("$analyzer" manifest permissions kumm-test.apk)"
+    if grep -Eq 'REQUEST_INSTALL_PACKAGES|FOREGROUND_SERVICE|POST_NOTIFICATIONS' <<<"$permissions"; then
+      echo 'Le profil Play contient une autorisation interdite.' >&2
+      exit 1
+    fi
+    test "$("$analyzer" manifest target-sdk kumm-test.apk)" -ge 36
+    manifest="$("$analyzer" manifest print kumm-test.apk)"
+    if grep -Eq 'TripService|TrafficWidget|BikeWidget|foregroundServiceType' <<<"$manifest"; then
+      echo 'Le profil Play contient un composant interdit.' >&2
+      exit 1
+    fi
   fi
-  test "$("$analyzer" manifest target-sdk kumm-test.apk)" -ge 36
-  manifest="$("$analyzer" manifest print kumm-test.apk)"
-  if grep -Eq 'TripService|TrafficWidget|BikeWidget|foregroundServiceType' <<<"$manifest"; then
-    echo 'Le profil Play contient un composant interdit.' >&2
-    exit 1
-  fi
+  exit 0
 fi
 
-if [[ "$trusted_manual" != true || ( "$PROFILE" == sideload && "${KUMM_PUBLISH:-false}" != true ) ]]; then
+# --- sign : signature réservée aux lancements manuels sur main ---
+if [[ "$trusted_manual" != true ]]; then
+  echo 'Signature réservée aux lancements manuels sur main : aucun fichier signé.'
+  exit 0
+fi
+if [[ "$PROFILE" == sideload && "${KUMM_PUBLISH:-false}" != true ]]; then
+  echo 'Profil sideload sans option « publier » : aucun fichier signé.'
   exit 0
 fi
 

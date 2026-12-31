@@ -77,6 +77,7 @@ async function start(t, login = "") {
     CTS_BASE: base(upstream) + "/siri", CTS_ROOT: base(upstream) + "/siri",
     CTS_GTFS_URL: base(upstream) + "/cts.zip", TER_GTFS_URL: other, TER_RT_URL: other,
     VELHOP_INFO: other, VELHOP_STATUS: other, OCCUPATION_URL: other,
+    PLAY_INTEGRITY_KEY: "",
     ENABLE_DIAG: "1"
   } });
   let logs = "";
@@ -145,6 +146,21 @@ test("Une clé embarquée et des en-têtes forgés ne remplacent jamais une sess
   const result = await fetch(origin + "/api/gtfs/stops", { headers: { Cookie: cookie } });
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("cache-control"), "private, no-store");
+});
+
+test("Play Integrity inactif sans clé, signalements robustes aux clés dangereuses", async t => {
+  const { origin } = await start(t);
+  const post = (path, body) => fetch(origin + path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  assert.equal((await post("/api/integrity/challenge", {})).status, 503);
+  assert.equal((await post("/api/integrity/session", { challenge: "x", integrityToken: "y" })).status, 503);
+  // un arrêt nommé comme une clé héritée est refusé, jamais une erreur serveur
+  const report = await post("/api/report", { stop: "constructor", kind: "lift", device: "a".repeat(32) });
+  assert.equal(report.status, 400);
+  const list = await fetch(origin + "/api/reports?stop=constructor");
+  assert.equal(list.status, 200);
+  assert.deepEqual((await list.json()).items, []);
 });
 
 // François SIROUX

@@ -80,4 +80,4 @@ npm test           # tests
 
 Les captures d'écran de ce README se régénèrent avec `node scripts/capture-screenshots.mjs`.
 
-Les propositions d’amélioration et les signalements passent par les tickets du projet, où toute publication de jetons ou de secrets est à proscrire.
+Les propositions d’amélioration et les signalements passent par les tickets du projet, où toute publication de jetons ou de secrets est à proscrire. Les vulnérabilités se signalent en privé, comme décrit dans [SECURITY.md](SECURITY.md).
