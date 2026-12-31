@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="web/public/icon-512.png" width="128" height="128" alt="Logo de Kumm">
+</p>
+
 # Kumm
 
 **Les transports de Strasbourg : horaires, carte, lignes et itinéraires.**
