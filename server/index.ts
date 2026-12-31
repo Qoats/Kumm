@@ -2,7 +2,7 @@
 // en gardant le jeton CTS côté serveur. Conçu pour un usage public : limites, cache borné, compression, arrêt propre.
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { AUTH, BASE, BIND_HOST, CTS_COLLECTOR, CTS_LIVE, CTS_TRAFFIC, CACHE_MAX, CTS_BUDGET_PER_MIN, ENABLE_DIAG, LIMIT, MIN_APP_VERSION, ORIGINS, PORT, REQUESTOR, ROOT, STALE_REALTIME_S, TILE_LIMIT, TOKEN, UNKNOWN_REF_PER_MIN, VALIDATE_STOP_REFS, VERSION } from "./config.js";
+import { AUTH, BASE, BIND_HOST, CTS_COLLECTOR, CTS_LIVE, CTS_TRAFFIC, CACHE_MAX, CTS_BUDGET_PER_MIN, ENABLE_DIAG, INTEGRITY_REQUIRED, LIMIT, MIN_APP_VERSION, ORIGINS, PORT, REQUESTOR, ROOT, STALE_REALTIME_S, TILE_LIMIT, TOKEN, UNKNOWN_REF_PER_MIN, VALIDATE_STOP_REFS, VERSION } from "./config.js";
 import { cacheGet, cacheSet, cacheSize, cacheStats, cacheSweep } from "./cache.js";
 import { ctsCallsLastMinute, ctsPaused, describeError, fetchCts, fetchRetry } from "./cts.js";
 import { diag } from "./diag.js";
@@ -37,6 +37,7 @@ import { alertsStatus, startAlerts, subscribe } from "./alerts.js";
 import type { TrafficMessage } from "./messages.js";
 import { quayLinesJson, quayModesJson, realtimeStatus, refreshRealtime, setStopIndex, snapshotIsCurrent, startRealtime, stopMonitoringFromSnapshot } from "./realtime.js";
 import { receiveRide, rideStatus } from "./ride.js";
+import { createChallenge, exchange, integrityStatus, sessionValid } from "./integrity.js";
 import type { CtsResult } from "./cts.js";
 
 if (CTS_LIVE && !TOKEN) {
@@ -448,6 +449,7 @@ function health(res: ServerResponse): Promise<void> {
     parcours_lignes: routesStatus(),
     observations_trajets: observationStatus(),
     acces_web_prive: WEB_PRIVATE,
+    play_integrity: integrityStatus(),
     requetes: { total: stats.requests, refusees_429: stats.limited, erreurs_5xx: stats.errors5xx, lentes: stats.slow, erreurs_services: stats.upstreamErrors }
   });
   res.setHeader("Cache-Control", "no-store");
@@ -473,8 +475,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   const origin = req.headers.origin;
   if (origin && ORIGINS.includes(origin)) { res.setHeader("Access-Control-Allow-Origin", origin); res.setHeader("Vary", "Origin"); }
   if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Kumm-Device", "Access-Control-Max-Age": "86400" }); return void res.end(); }
-  // seule écriture possible : l'abonnement aux alertes trafic
-  const isPost = req.method === "POST" && (url.pathname === "/api/alerts" || url.pathname === "/api/ride" || url.pathname === "/api/arrival" || url.pathname === "/api/report" || url.pathname === "/connexion");
+  // seules écritures possibles : abonnements aux alertes, alertes de passage, trajets partagés, signalements, Play Integrity
+  const isPost = req.method === "POST" && (url.pathname === "/api/alerts" || url.pathname === "/api/ride" || url.pathname === "/api/arrival" || url.pathname === "/api/report" || url.pathname === "/api/integrity/challenge" || url.pathname === "/api/integrity/session" || url.pathname === "/connexion");
   if (req.method !== "GET" && req.method !== "HEAD" && !isPost) return send(res, 405, "text/plain", "Méthode non autorisée");
 
   const p = url.pathname;
@@ -493,10 +495,28 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.writeHead(429, { "Content-Type": "text/plain", "Retry-After": "60" });
     return void res.end("Trop de requêtes : réessayez dans une minute");
   }
+  // Play Integrity exigé (INTEGRITY_REQUIRED=1) : les appels CTS demandent une session ; à réserver à un relais
+  // Android dédié. Le web statique retombe sur le GTFS local quand la session manque (fetchCtsDepartures → null).
+  if (INTEGRITY_REQUIRED && p.startsWith("/api/cts/")) {
+    const bearer = typeof req.headers.authorization === "string" ? req.headers.authorization : null;
+    if (!sessionValid(bearer)) return send(res, 401, "text/plain", "Session d'intégrité requise", undefined, { cache: "no-store" });
+  }
 
   if (isPost) {
     let body: unknown;
     try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, "text/plain", "Requête invalide"); }
+    // Play Integrity : défi à usage unique, puis échange contre une session (server/integrity.ts)
+    if (url.pathname === "/api/integrity/challenge") {
+      const c = createChallenge();
+      return c
+        ? send(res, 200, "application/json; charset=utf-8", JSON.stringify({ challenge: c }), undefined, { cache: "no-store" })
+        : send(res, 503, "application/json; charset=utf-8", JSON.stringify({ message: "Play Integrity non configuré sur ce serveur" }), undefined, { cache: "no-store" });
+    }
+    if (url.pathname === "/api/integrity/session") {
+      const r = await exchange(body);
+      return send(res, r.status, "application/json; charset=utf-8",
+        JSON.stringify(r.token ? { token: r.token, expiresAt: r.expiresAt } : { message: r.msg }), undefined, { cache: "no-store" });
+    }
     if (url.pathname === "/api/report") {
       const r = receiveReport(body, clientIp(req));
       return send(res, r.status, "application/json; charset=utf-8", JSON.stringify({ ok: r.status === 200, message: r.msg }));

@@ -41,6 +41,18 @@ export const VALIDATE_STOP_REFS = process.env.VALIDATE_STOP_REFS !== "0";
 export const ORIGINS = (process.env.CORS_ORIGINS ?? "https://localhost,http://localhost,capacitor://localhost,http://localhost:5173")
   .split(",").map(o => o.trim()).filter(Boolean);
 
+/* Play Integrity (relais Android, optionnel) : les endpoints /api/integrity/* restent inactifs tant que la clé
+   d'API Google n'est pas fournie. INTEGRITY_REQUIRED exige une session pour /api/cts/* (relais Android dédié). */
+export const INTEGRITY_PACKAGE = process.env.PLAY_INTEGRITY_PACKAGE ?? "fr.kumm.app";
+export const INTEGRITY_KEY = (process.env.PLAY_INTEGRITY_KEY ?? "").trim();
+/** Empreintes SHA-256 (hex) des certificats de signature acceptés, séparées par des virgules ; vide = accepte celui du jeton */
+export const INTEGRITY_CERTS = (process.env.PLAY_INTEGRITY_CERT_SHA256 ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+/** 1 : /api/cts/* exige un en-tête Authorization: Bearer <session> (voir server/integrity.ts) */
+export const INTEGRITY_REQUIRED = process.env.INTEGRITY_REQUIRED === "1";
+export const INTEGRITY_SESSION_S = num(process.env.INTEGRITY_SESSION_S, 3600);
+/** 1 : accepte aussi MEETS_BASIC_INTEGRITY (appareil non certifié) — à n'utiliser que pour un essai */
+export const INTEGRITY_ACCEPT_BASIC = process.env.PLAY_INTEGRITY_ACCEPT_BASIC === "1";
+
 /** Les applications plus anciennes que cette version affichent « mise à jour nécessaire » (voir /health) */
 export const MIN_APP_VERSION = process.env.MIN_APP_VERSION ?? "0.0.0";
 
