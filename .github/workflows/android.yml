@@ -83,13 +83,13 @@ jobs:
           KUMM_KEYSTORE_B64: ${{ secrets.KUMM_KEYSTORE_B64 }}
           KUMM_KEYSTORE_PASSWORD: ${{ secrets.KUMM_KEYSTORE_PASSWORD }}
         run: bash scripts/ci/build-android.sh sign
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kumm-android-review
           path: kumm-test.apk
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: (inputs.profil || 'play') == 'play'
         with:
           name: kumm-play-essai
@@ -98,14 +98,14 @@ jobs:
             mapping.txt
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.profil == 'play'
         with:
           name: kumm-play-aab-signe
           path: kumm-play.aab
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.profil == 'sideload' && inputs.publier
         with:
           name: kumm-apk-sideload-signe
