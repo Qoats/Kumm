@@ -4,6 +4,13 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // api.kumm.fr : l'enregistrement DNS de la zone kumm.fr est proxifié (orange) et cette route envoie tout au Worker.
+  "routes": [
+    {
+      "pattern": "api.kumm.fr/*",
+      "zone_name": "kumm.fr"
+    }
+  ],
   "observability": {
     "enabled": true
   },
