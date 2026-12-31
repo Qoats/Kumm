@@ -31,6 +31,22 @@ wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT   # JSON du compte de service
 
 En local, copier `.dev.vars.example` en `.dev.vars` (ignoré par Git).
 
+## Routes servies
+
+| Route | Rôle |
+|---|---|
+| `GET /api/cts/departures`, `/api/stop-monitoring`, `/api/messages`, `/api/cts/vehicles`, `/api/quay-lines`, `/api/quay-modes` | passages, infos trafic, véhicules, quais (depuis la photo du réseau collectée toutes les 30 s) |
+| `GET /api/stats`, `/poi/velhop`, `/poi/pr`, `/poi/velhop-forecast`, `/poi/pr-forecast`, `/api/widget/*` | ponctualité, P+R, Vélhop, prévisions, widgets Android |
+| `GET /api/trip?id=…` ou `?stop=…&line=…&dest=…` | détail d'une course pour un trajet suivi (port de `server/trips.ts`) |
+| `POST /api/report`, `GET /api/reports?stop=…` | signalements des voyageurs, en SQLite (port de `server/reports.ts`, clés héritées refusées) |
+| `GET /geo/address`, `/geo/walk`, `/geo/bike`, `/geo/transit`, `/geo/weather` | relais Géoplateforme (BAN), OSRM, Transitous, Open-Meteo, avec cache d'edge (port de `server/geo.ts`) |
+| `POST /api/integrity/challenge`, `/api/integrity/session` | Play Integrity (voir ci-dessous) |
+| `GET /api/kumm-mode`, `/health` | mode du relais et supervision (sans secret ni donnée de visiteur) |
+| `GET /api/stop-monitoring`, `stoppoints-discovery`, `lines-discovery`, `veloparc`, `retail-outlet` | services CTS relayés par l'edge (cache) |
+
+Les paramètres sont validés avant tout appel sortant (aucune URL fournie par le client n'est relayée). Les écritures
+possibles sont `POST /api/report` et le protocole Play Integrity.
+
 ## Play Integrity (optionnel)
 
 Le client Android (`web/src/integrity.ts` de `Qoats/Kumm`) sait prouver qu'il est l'application officielle sur un

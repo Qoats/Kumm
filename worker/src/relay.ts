@@ -15,6 +15,8 @@ import { PunctualityStore } from "./punctuality";
 import { vehiclesAt } from "./vehicles";
 import { widgetData } from "./widgets";
 import { bearerToken, exchangeIntegrity, IntegrityStore, INTEGRITY_SCHEMA, integrityConfigured, verifyIntegrityToken } from "./integrity";
+import { ReportsStore, REPORTS_SCHEMA } from "./reports";
+import { tripAt, tripById } from "./trips";
 import type { Sql } from "./sql";
 
 interface Collected<T> { at: number; value: T }
@@ -38,6 +40,7 @@ export class RelayState extends DurableObject<Env> {
   private fcVelhop: Forecaster;
   private fcPr: Forecaster;
   private integrity: IntegrityStore;
+  private reports: ReportsStore;
 
   private traffic?: Collected<CtsResult>;
   private trafficItems: TrafficMessage[] = [];
@@ -63,6 +66,7 @@ export class RelayState extends DurableObject<Env> {
     this.fcVelhop = new Forecaster(this.sql, "velhop");
     this.fcPr = new Forecaster(this.sql, "pr");
     this.integrity = new IntegrityStore(this.sql);
+    this.reports = new ReportsStore(this.sql);
     ctx.blockConcurrencyWhile(async () => { this.initSchema(); this.loadPersisted(); });
   }
 
@@ -76,6 +80,7 @@ export class RelayState extends DurableObject<Env> {
       "CREATE TABLE IF NOT EXISTS fc_avg (kind TEXT NOT NULL, id TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, a REAL NOT NULL, b REAL NOT NULL, zero REAL NOT NULL, PRIMARY KEY (kind, id, k))",
       "CREATE TABLE IF NOT EXISTS fc_now (kind TEXT NOT NULL, id TEXT NOT NULL, a REAL NOT NULL, b REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id))",
       ...INTEGRITY_SCHEMA,
+      ...REPORTS_SCHEMA,
     ];
     for (const q of stmts) this.sql.exec(q);
   }
@@ -272,7 +277,8 @@ export class RelayState extends DurableObject<Env> {
       infos_trafic: this.traffic ? { age_s: Math.round((now - this.traffic.at) / 1000), messages: this.trafficItems.length } : null,
       poi: { pr_disponible: Boolean(act), velhop_disponible: Boolean(vel) },
       prevision_velhop: this.fcVelhop.status(), prevision_pr: this.fcPr.status(), ponctualite: this.punctuality.status(),
-      play_integrity: { active: integrityConfigured(this.s), ...this.integrity.status(now), exige_relais: this.s.integrityRequired }
+      play_integrity: { active: integrityConfigured(this.s), ...this.integrity.status(now), exige_relais: this.s.integrityRequired },
+      signalements: this.reports.status()
     };
   }
 
@@ -307,6 +313,32 @@ export class RelayState extends DurableObject<Env> {
     const jsonMsg = (status: number, message: string): CtsResult => ({ status, type: "application/json; charset=utf-8", body: JSON.stringify({ message }) });
 
     if (p === "/status") return json(this.health(now));
+
+    /* ---------------- signalements des voyageurs (routes internes appelées par le Worker) ---------------- */
+    if (p === "/report") {
+      let body: unknown;
+      try { body = JSON.parse(await request.text()); } catch { return jsonMsg(400, "Requête invalide"); }
+      const r = await this.reports.receive(body, request.headers.get("X-Kumm-Ip") ?? "", now);
+      return { status: r.status, type: "application/json; charset=utf-8", body: JSON.stringify({ ok: r.status === 200, message: r.msg }) };
+    }
+    if (p === "/reports") {
+      const stop = (q.get("stop") ?? "").slice(0, 40), device = (request.headers.get("X-Kumm-Device") ?? "").slice(0, 64);
+      return json({ items: await this.reports.forStop(stop, device, now) });
+    }
+
+    /* ---------------- trajet suivi pendant une navigation (détail d'une course) ---------------- */
+    if (p === "/trip") {
+      const id = q.get("id") ?? "", stop = q.get("stop") ?? "", line = q.get("line") ?? "", dest = q.get("dest") ?? "", to = q.get("to") ?? "";
+      const after = Number(q.get("after")) || 0;
+      const ok = (s: string): boolean => s.length > 0 && s.length <= 120;
+      if (!(ok(id) || (ok(stop) && ok(line) && dest.length <= 120 && to.length <= 120))) return text(400, "Paramètres invalides");
+      const pt = (la: string, lo: string): { lat: number; lon: number } | undefined => {
+        const lat = Number(q.get(la)), lon = Number(q.get(lo));
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 ? { lat, lon } : undefined;
+      };
+      const t = id ? tripById(this.rt, id) : tripAt(this.rt, stop, line, dest, to, after, pt("lat", "lon"), pt("tolat", "tolon"), now);
+      return t ? json(t) : { status: 404, type: "application/json; charset=utf-8", body: JSON.stringify({ error: "Trajet introuvable" }) };
+    }
 
     /* ---------------- Play Integrity (routes internes appelées par le Worker) ---------------- */
     if (p === "/integrity/challenge") {

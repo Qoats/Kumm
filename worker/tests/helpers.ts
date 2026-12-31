@@ -30,6 +30,9 @@ export const SCHEMA = [
   // mêmes tables que src/integrity.ts (INTEGRITY_SCHEMA)
   "CREATE TABLE integrity_challenge (challenge TEXT PRIMARY KEY, hash TEXT NOT NULL, exp INTEGER NOT NULL)",
   "CREATE TABLE integrity_session (id TEXT PRIMARY KEY, exp INTEGER NOT NULL)",
+  // mêmes tables que src/reports.ts (REPORTS_SCHEMA)
+  "CREATE TABLE report (stop TEXT NOT NULL, kind TEXT NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (stop, kind))",
+  "CREATE TABLE report_vote (stop TEXT NOT NULL, kind TEXT NOT NULL, who TEXT NOT NULL, vote TEXT NOT NULL, PRIMARY KEY (stop, kind, who))",
 ];
 
 export function memoryDb(): DatabaseSync {

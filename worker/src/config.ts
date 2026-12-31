@@ -16,6 +16,12 @@ export interface Settings {
   ctsBudgetPerMin: number;
   origins: string[];
   geoUserAgent: string;
+  /** services externes relayés par /geo/* (voir src/geo.ts) */
+  geoAddressBase: string;
+  geoWalkBase: string;
+  geoBikeBase: string;
+  transitBase: string;
+  weatherUrl: string;
   velhopInfo: string;
   velhopStatus: string;
   occupationUrl: string;
@@ -57,6 +63,11 @@ export function settings(env: Env): Settings {
     origins: (env.CORS_ORIGINS ?? "https://localhost,http://localhost,capacitor://localhost,http://localhost:5173")
       .split(",").map(o => o.trim()).filter(Boolean),
     geoUserAgent: str(env.GEO_USER_AGENT, "Kumm/1.0 (contact@kumm.fr)"),
+    geoAddressBase: str(env.GEO_ADDRESS_BASE, "https://data.geopf.fr/geocodage/search"),
+    geoWalkBase: str(env.GEO_WALK_BASE, "https://routing.openstreetmap.de/routed-foot/route/v1/foot"),
+    geoBikeBase: str(env.GEO_BIKE_BASE, "https://routing.openstreetmap.de/routed-bike/route/v1/bike"),
+    transitBase: str(env.TRANSIT_BASE, "https://api.transitous.org/api/v5/plan"),
+    weatherUrl: str(env.WEATHER_URL, "https://api.open-meteo.com/v1/forecast?latitude=48.58&longitude=7.75&current=temperature_2m,precipitation,weather_code&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=8&timezone=Europe%2FParis"),
     velhopInfo: str(env.VELHOP_INFO, "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ae/fr/station_information.json"),
     velhopStatus: str(env.VELHOP_STATUS, "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ae/fr/station_status.json"),
     occupationUrl: str(env.OCCUPATION_URL, "https://data.strasbourg.eu/api/explore/v2.1/catalog/datasets/occupation-parkings-temps-reel/records?limit=100"),

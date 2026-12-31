@@ -5,7 +5,8 @@
  */
 import type { Env } from "./env";
 import { settings, type Settings } from "./config";
-import { CtsClient, describeError } from "./cts";
+import { CtsClient, describeError, fetchHttp } from "./cts";
+import { geoUpstream } from "./geo";
 
 export { RelayState } from "./relay";
 
@@ -47,11 +48,11 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 }
 
 /** Transmet une requête interne au Durable Object et renvoie sa réponse telle quelle (statut, type, corps). */
-async function askRelay(env: Env, path: string, headers: Record<string, string> = {}, init: { method?: string; body?: string } = {}): Promise<Response> {
+async function askRelay(env: Env, path: string, headers: Record<string, string> = {}, init: { method?: string; body?: string; headers?: Record<string, string> } = {}): Promise<Response> {
   const stub = env.RELAY.get(env.RELAY.idFromName("kumm"));
   let r: Response;
   try {
-    r = await stub.fetch("https://relay.internal" + path, { method: init.method ?? "GET", body: init.body });
+    r = await stub.fetch("https://relay.internal" + path, { method: init.method ?? "GET", body: init.body, headers: init.headers });
   } catch (e) {
     return text(502, "Relais indisponible : " + describeError(e));
   }
@@ -79,6 +80,25 @@ async function integrityAllowed(env: Env, authorization: string | null): Promise
     return r.status === 200;
   } catch {
     return false;
+  }
+}
+
+/** Relaie un service externe /geo/* (adresses, itinéraires, météo) avec le cache de l'edge (port de server/geo.ts). */
+async function proxyGeo(s: Settings, g: { url: string; ttl: number }, waitUntil: (p: Promise<unknown>) => void): Promise<Response> {
+  const cache = caches.default;
+  const key = new Request("https://kumm-relay.internal/upstream/geo?url=" + encodeURIComponent(g.url), { method: "GET" });
+  try {
+    const hit = await cache.match(key);
+    if (hit) return new Response(hit.body, { status: hit.status, headers: hit.headers });
+  } catch { /* cache indisponible : appel direct */ }
+  try {
+    const r = await fetchHttp(g.url, { "User-Agent": s.geoUserAgent, Accept: "application/json" });
+    if (r.status !== 200) return new Response(r.body, { status: r.status, headers: { "Content-Type": r.type } });
+    const out = new Response(r.body, { status: 200, headers: { "Content-Type": r.type, "Cache-Control": `public, max-age=${g.ttl}` } });
+    waitUntil(cache.put(key, out.clone()).catch(() => undefined));
+    return out;
+  } catch (e) {
+    return text(502, "Service injoignable : " + describeError(e));
   }
 }
 
@@ -141,10 +161,10 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
       },
     });
   }
-  // seules écritures possibles : le protocole Play Integrity (défi puis session)
+  // seules écritures possibles : Play Integrity (défi, session) et signalements (POST /api/report)
   const isIntegrityPath = p.startsWith("/api/integrity/");
-  const isIntegrityPost = req.method === "POST" && isIntegrityPath;
-  if (req.method !== "GET" && req.method !== "HEAD" && !isIntegrityPost) return text(405, "Méthode non autorisée", cors);
+  const isWrite = req.method === "POST" && (isIntegrityPath || p === "/api/report");
+  if (req.method !== "GET" && req.method !== "HEAD" && !isWrite) return text(405, "Méthode non autorisée", cors);
 
   if (p === "/api/kumm-mode") {
     return json(200, { protocol: 1, cts: s.live ? "live" : "scheduled", traffic: s.traffic, private: false }, { ...cors, "Cache-Control": "no-store" });
@@ -174,6 +194,31 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     if (!(await integrityAllowed(env, req.headers.get("Authorization")))) {
       return text(401, "Session d'intégrité requise", { ...cors, "Cache-Control": "no-store" });
     }
+  }
+
+  // Signalements des voyageurs : POST /api/report { stop, kind, device, vote? }, GET /api/reports?stop=… (X-Kumm-Device)
+  if (p === "/api/report" && req.method === "POST") {
+    const body = await readBody(req, 4096);
+    if (body === null) return text(413, "Requête trop longue", { ...cors, "Cache-Control": "no-store" });
+    return askRelay(env, "/report", { ...cors, "Cache-Control": "no-store" },
+      { method: "POST", body, headers: { "X-Kumm-Ip": req.headers.get("CF-Connecting-IP") ?? "" } });
+  }
+  if (p === "/api/reports") {
+    const stop = (url.searchParams.get("stop") ?? "").slice(0, 40);
+    const device = (req.headers.get("X-Kumm-Device") ?? "").slice(0, 64);
+    return askRelay(env, "/reports?stop=" + encodeURIComponent(stop), { ...cors, "Cache-Control": "private, no-store" }, { headers: { "X-Kumm-Device": device } });
+  }
+
+  // Détail d'une course pour un trajet suivi : GET /api/trip?id=… ou ?stop=…&line=…&dest=…
+  if (p === "/api/trip") {
+    return askRelay(env, "/trip" + url.search, { ...cors, "Cache-Control": "no-store" });
+  }
+
+  // Relais des services externes : adresses (BAN), marche/vélo (OSRM), transports (Transitous), météo (Open-Meteo)
+  if (p.startsWith("/geo/")) {
+    const g = geoUpstream(url, s);
+    if (!g) return text(400, "Paramètres invalides", cors);
+    return proxyGeo(s, g, pr => ctx.waitUntil(pr));
   }
 
   if (p === "/api/cts/departures") {

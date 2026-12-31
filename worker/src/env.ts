@@ -14,6 +14,11 @@ export interface Env {
   CTS_BUDGET_PER_MIN?: string;
   CORS_ORIGINS?: string;
   GEO_USER_AGENT?: string;
+  GEO_ADDRESS_BASE?: string;
+  GEO_WALK_BASE?: string;
+  GEO_BIKE_BASE?: string;
+  TRANSIT_BASE?: string;
+  WEATHER_URL?: string;
   VELHOP_INFO?: string;
   VELHOP_STATUS?: string;
   OCCUPATION_URL?: string;
