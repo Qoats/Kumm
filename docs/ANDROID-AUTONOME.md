@@ -23,7 +23,7 @@ Version proposée : 0.54.0. Même application Capacitor, identifiant `fr.kumm.ap
 | `/api/widget/*` | SQLite native, utilisable quand l’application est fermée ; fonctions temps réel indisponibles |
 | `/app/latest.json`, `/app/kumm.apk`, contrôle de version obligatoire | GitHub Releases stables, manifeste et APK de la même release ; report et refus possibles |
 
-Le serveur web existant reste disponible pour les installations web et peut relayer les prochains départs CTS. La [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-github-pages) est commune à Android et GitHub Pages.
+Le relais Cloudflare (`worker/`) sert les prochains départs CTS, les infos trafic, les disponibilités et les alertes aux applications autonomes. La [configuration du relais](DEVELOPPEMENT.md#passages-cts-sur-android-et-github-pages) est commune à Android et GitHub Pages.
 
 ## Sources et conservation
 

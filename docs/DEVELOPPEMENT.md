@@ -7,35 +7,35 @@ Application web et Android pour le réseau de transports de Strasbourg : horaire
 > **Projet indépendant, non officiel.** Kumm n'est ni édité, ni approuvé, ni affilié à la CTS ni à l'Eurométropole de Strasbourg. Le logo et le nom sont propres au projet.
 
 ## Mettre en ligne pour le grand public
-Le déploiement public utilise [GitHub Pages](GITHUB-PAGES.md). Pour une instance avec serveur sur un VPS : **`DEPLOIEMENT-VPS.md`** (Docker + Caddy, HTTPS automatique, site vitrine sur `kumm.fr`, application sur `app.kumm.fr`). Voir aussi **`MISE-EN-LIGNE.md`** (hébergement, variables, supervision, services à remplacer, liste de contrôle, Play Store) et le modèle **`POLITIQUE-CONFIDENTIALITE.md`**. Le serveur expose `/health` pour la supervision ; son fonctionnement en charge (cache, secours, limites, compression) y est décrit.
+Le déploiement public utilise [GitHub Pages](GITHUB-PAGES.md) pour la vitrine (`kumm.fr`) et l'application web (`app.kumm.fr`), et le **Worker Cloudflare** du dossier `worker/` pour le relais (`api.kumm.fr`, voir `worker/README.md`). Le workflow GitHub Actions « Relais Cloudflare » déploie le worker (lancement manuel depuis `main`, secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`) ; la CI vérifie le worker (job `relais`). Le relais expose `/health` pour la supervision. Le modèle de politique de confidentialité est dans **`POLITIQUE-CONFIDENTIALITE.md`**.
 
 ## Horaires CTS et autorisation SIRI Lite
 
-Le serveur utilise par défaut le GTFS officiel publié par la CTS sous la responsabilité de l’Eurométropole de Strasbourg, sous [Licence Ouverte 2.0](https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts). Il vérifie le cache toutes les heures, télécharge une mise à jour après 20 h et garde la dernière copie valide si le téléchargement échoue. Les heures respectent le calendrier GTFS et le fuseau Europe/Paris.
+L'application utilise par défaut le GTFS officiel publié par la CTS sous la responsabilité de l'Eurométropole de Strasbourg, sous [Licence Ouverte 2.0](https://transport.data.gouv.fr/datasets/donnees-theoriques-gtfs-et-temps-reel-siri-lite-du-reseau-cts). Elle télécharge les mises à jour quotidiennes, garde la dernière copie valide si le téléchargement échoue et respecte le calendrier GTFS et le fuseau Europe/Paris.
 
-Le temps réel est désactivé par défaut. Après autorisation, définir `CTS_MODE=live` et fournir un **nouveau jeton** CTS dans l’environnement du serveur. `CTS_TRAFFIC=1` réactive aussi les perturbations CTS. Le GTFS reste utilisé pour les horaires planifiés. Le serveur ne demande aucun jeton CTS en mode théorique.
+Le temps réel est désactivé par défaut dans le relais (`CTS_MODE=scheduled`). Après autorisation, définir `CTS_MODE=live` dans `worker/wrangler.jsonc` et poser le **nouveau jeton** CTS en secret (`wrangler secret put CTS_TOKEN` depuis `worker/`). `CTS_TRAFFIC=1` réactive aussi les perturbations CTS. Le GTFS reste utilisé pour les horaires planifiés. Le relais ne demande aucun jeton CTS en mode théorique.
 
 ### Passages CTS sur Android et GitHub Pages
 
 Le client interroge le relais Kumm pour les prochains départs de tram et de bus. Le relais réutilise le flux SIRI Estimated Timetable du réseau (toutes les 30 secondes par défaut) et appelle Stop Monitoring si nécessaire, avec les codes de quai du GTFS. La CTS reçoit le jeton comme identifiant HTTP Basic, avec un mot de passe vide. Le client affiche une icône pour les estimations en direct et recalcule les départs et les positions des véhicules depuis le GTFS local en l’absence de réponse exploitable. Les prochains trains TER, les itinéraires, les horaires à une autre date et les widgets Android continuent d’utiliser les données locales.
 
-Le même relais sert les messages SIRI General Message, les disponibilités des parkings relais (CTS, avec l’Eurométropole en secours), les vélos Vélhop (GBFS) et la ponctualité mesurée par Kumm. Les places libres sont actualisées chaque minute au premier plan. La ponctualité compare les passages observés au GTFS et s’affiche par ligne à partir de 20 relevés. Le dossier serveur `state/` contient l’historique de ponctualité et les relevés utilisés pour les prévisions.
+Le même relais sert les messages SIRI General Message, les disponibilités des parkings relais (CTS, avec l’Eurométropole en secours), les vélos Vélhop (GBFS) et la ponctualité mesurée par Kumm. Les places libres sont actualisées chaque minute au premier plan. La ponctualité compare les passages observés au GTFS et s'affiche par ligne à partir de 20 relevés. L'historique de ponctualité, les relevés de prévision et les quais appris vivent dans SQLite, dans le Durable Object `RelayState` du Worker.
 
-Le relais de production est le **Worker Cloudflare** du dossier `worker/` (voir `worker/README.md`) : il remplace le serveur Node `server/`. Pour le déployer : `cd worker && npm ci && npm test`, puis `wrangler login`, `wrangler secret put CTS_TOKEN`, `wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT` (optionnel) et `npm run deploy` — ou le workflow GitHub Actions « Relais Cloudflare » (lancement manuel sur `main`, secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`). Les tests et le typecheck du worker tournent dans la CI (`relais`).
+Le relais est le **Worker Cloudflare** du dossier `worker/` (voir `worker/README.md`). Pour le déployer : `cd worker && npm ci && npm test`, puis `wrangler login`, `wrangler secret put CTS_TOKEN`, `wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT` (optionnel), `wrangler secret put FCM_SERVICE_ACCOUNT` (optionnel, alertes push) et `npm run deploy` — ou le workflow GitHub Actions « Relais Cloudflare » (lancement manuel sur `main`, secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`). Les tests et le typecheck du worker tournent dans la CI (`relais`).
 
-1. Sur le serveur Node (ancien relais), définir `CTS_MODE=live`, `CTS_TRAFFIC=1`, `CTS_TOKEN` et `CORS_ORIGINS=https://app.kumm.fr,https://localhost,http://localhost,capacitor://localhost`. Pour un relais public, laisser `WEB_LOGIN` vide. Le serveur doit être joignable en HTTPS.
+1. Dans `worker/wrangler.jsonc`, régler `CTS_MODE=live`, `CTS_TRAFFIC=1` et `CORS_ORIGINS=https://app.kumm.fr,https://localhost,http://localhost,capacitor://localhost`, puis poser le secret `CTS_TOKEN`. Le relais est servi en HTTPS (`api.kumm.fr`).
 2. Dans le workflow Android et celui de Kumm App (GitHub Pages), définir la variable Actions `VITE_CTS_RELAY_URL` avec l’origine HTTPS du relais, puis reconstruire. Cette URL publique est la seule configuration CTS embarquée dans le client.
 
-Sur un VPS qui sert de relais, définir aussi `CTS_COLLECTOR=1`. Le serveur relève les passages et les infos trafic toutes les 30 secondes. Il relève les P+R et Vélhop toutes les 60 secondes, conformément aux durées de cache annoncées par les fournisseurs. Les clients et la collecte de l’historique lisent les relevés du serveur. Si le relevé des départs n’est plus valide, Android et GitHub Pages repassent à leur GTFS local.
+Le Durable Object `RelayState` du Worker relève les passages et les infos trafic toutes les 30 secondes (alarme), et les P+R et Vélhop toutes les 60 secondes, conformément aux durées de cache annoncées par les fournisseurs. Les clients lisent ces relevés. Si le relevé des départs n’est plus valide, Android et GitHub Pages repassent à leur GTFS local.
 
-Pour un essai local de la version autonome, démarrer le serveur avec `npm run dev:server`, construire avec `VITE_CTS_RELAY_URL=http://localhost:3000 npm run build:pages`, puis servir la version statique avec `node scripts/serve-static.mjs dist/pages 5173` et ouvrir `http://localhost:5173`.
+Pour un essai local de la version autonome, lancer le relais avec `cd worker && npm run dev` (http://127.0.0.1:8787), construire avec `VITE_CTS_RELAY_URL=http://127.0.0.1:8787 npm run build:pages`, puis servir la version statique avec `node scripts/serve-static.mjs dist/pages 5173` et ouvrir `http://localhost:5173`.
 
 ## Publier ou contribuer sans rien divulguer
-- Ne mettez **jamais** de jeton dans le code, un fichier d'exemple, une capture d'écran ou un message de commit. Le jeton vit dans `.env` (poste local) ou dans les variables d'environnement de l'hébergeur.
+- Ne mettez **jamais** de jeton dans le code, un fichier d'exemple, une capture d'écran ou un message de commit. Le jeton vit dans les secrets du Worker (`wrangler secret put CTS_TOKEN`) ou dans `worker/.dev.vars` en local (ignoré par Git).
 - Avant chaque publication : `npm run check:secrets` (cherche jetons, clés privées et fichiers sensibles ; code de sortie 1 si quelque chose est trouvé).
 - Si un jeton a été publié, même quelques minutes : **supprimez-le sur le portail CTS et générez-en un nouveau**. Effacer le fichier ou le commit ne suffit pas, l'historique reste lisible.
 
-- Un serveur public est protégé par une **limite de requêtes par adresse** (`RATE_LIMIT_PER_MIN`, 600 par défaut) et ne relaie qu'une liste fixe de services. La page `/diag` n'existe que si `ENABLE_DIAG=1` : ne l'activez pas sur un serveur public.
+- Le relais public est protégé par une **limite de requêtes par adresse** (`RATE_LIMIT_PER_MIN`, 600 par défaut), ne relaie qu'une liste fixe de services et plafonne les appels CTS (`CTS_BUDGET_PER_MIN`, 1500 par défaut, disjoncteur de 2 minutes). Play Integrity (optionnel) peut exiger une session pour les routes relayées (`INTEGRITY_REQUIRED=1`).
 - Android ne contient plus d’adresse de serveur Kumm ni de jeton CTS : les horaires sont lus dans les GTFS officiels enregistrés sur le téléphone.
 
 ## Licences et données
@@ -45,17 +45,16 @@ Le code est sous licence MIT (fichier `LICENSE`). Les données gardent leurs con
 
 ```
 web/             application et ressources Vite
-server/          serveur HTTP, GTFS CTS, services ouverts et SIRI facultatif
-shared/          types communs au client et au serveur
+worker/          relais Cloudflare (Worker + Durable Object), Play Integrity, alertes push
+shared/          types et données communs au client, au relais et aux scripts
 android-src/     classes Java et manifeste complémentaire
 android-res/     ressources Android
 android/         projet Capacitor généré localement
-data/            géométrie versionnée utilisée par le serveur
+data/            géométrie versionnée (tracés, voies)
 scripts/android/ préparation, vérification et publication Android
 scripts/         génération des données et contrôles manuels
-tests/           tests serveur et distribution Android
-deploy/          Caddy et mise à jour du VPS
-vitrine/         site public indépendant de l’application
+tests/           tests Android et modèles de données
+vitrine/         site public indépendant de l'application
 docs/            procédures de maintenance et de diffusion
 ```
 
@@ -63,9 +62,8 @@ docs/            procédures de maintenance et de diffusion
 Node 22.12 ou plus récent. Dans PowerShell, utilisez `npm.cmd` si `npm` est bloqué.
 
 1. `npm.cmd install`
-2. `copy .env.example .env`
-3. **Mode développement** : `npm.cmd run dev` puis ouvrez http://localhost:5173 (la page se recharge à chaque modification)
-4. **Mode "production"** : `npm.cmd run build` puis `npm.cmd start`, et ouvrez http://localhost:3000
+2. **Mode développement** : `npm.cmd run dev` puis ouvrez http://localhost:5173 (la page se recharge à chaque modification)
+3. **Relais en local** : `cd worker && npm ci && npm run dev` (http://localhost:8787 ; secrets dans `worker/.dev.vars`)
 
 ## Application Android autonome
 
@@ -126,7 +124,7 @@ Les fonds de carte viennent des serveurs publics d'OpenStreetMap, faits pour un 
 | Stations Vélhop + vélos disponibles | flux GBFS `gbfs.nextbike.net/maps/gbfs/v2/nextbike_ae/fr/` (jeu « VLS Vélhop Strasbourg » sur transport.data.gouv.fr, Licence Ouverte 2.0) |
 | Véloparks | page « Véloparcs CTS (P+V) » de cts-strasbourg.eu (sites, placés sur les arrêts du même nom) ; VéloParcs Gare et Sainte-Aurélie : strasbourg.eu « Où garer son vélo à Strasbourg ? » |
 | Stations de tram | index du plan du tramway de Strasbourg v2.12 (cartometro.com) + avis CTS (ligne F prolongée) |
-| Gares TER, horaires et temps réel des trains | SNCF, données ouvertes (transport.data.gouv.fr) : horaires GTFS `Export_OpenData_SNCF_GTFS_NewTripId.zip` (téléchargés une fois par jour, gardés dans `state/ter-gtfs.zip`) et temps réel GTFS-RT `sncf-gtfs-rt-trip-updates` (toutes les `TER_POLL_S` secondes) ; voir `server/ter.ts` |
+| Gares TER, horaires et temps réel des trains | SNCF, données ouvertes (transport.data.gouv.fr) : horaires GTFS `Export_OpenData_SNCF_GTFS_NewTripId.zip` et temps réel GTFS-RT `sncf-gtfs-rt-trip-updates` ; intégrés à l'application (moteur autonome local) |
 | Voies ferrées (trains sur la carte) | © contributeurs OpenStreetMap (ODbL) : voies principales autour de Strasbourg extraites par `node scripts/build-rail.mjs` dans `data/rail.json` (relancé chaque nuit avec les tracés) |
 | Fonds de carte, marche à pied | © contributeurs OpenStreetMap (tuiles relayées par le serveur ; routage `routing.openstreetmap.de`) |
 | Adresses | Base Adresse Nationale, via la Géoplateforme de l'IGN (`data.geopf.fr/geocodage`) |
@@ -156,32 +154,28 @@ Si une catégorie reste vide, ouvrez `http://localhost:3000/api/veloparc` (ou `p
 Il n'y a pas d'onglet Itinéraires : on cherche un arrêt, une adresse ou un lieu dans **Recherche**, puis **Naviguer** (sur la fiche de l'arrêt ou au bout de la ligne de résultat) ouvre l'écran de choix (transports, à pied, vélo) ; son bouton retour ramène à l'écran d'origine.
 L'écran Itinéraires calcule de vrais trajets en transports (avec correspondances) grâce à **Transitous**, un service public et gratuit basé sur MOTIS (`api.transitous.org`), qui utilise les horaires ouverts du réseau. Chaque trajet montre les étapes, les horaires et les arrêts ; « Guider à pied jusqu'à l'arrêt » lance la navigation, puis propose la marche finale jusqu'à la destination.
 - Si le service est injoignable, l'app se replie sur les lignes directes et affiche la cause.
-- Usage raisonnable seulement (service communautaire). Les réponses sont gardées 60 secondes par le serveur.
-- Vérification : http://localhost:3000/diag, rubrique `transitous` (nombre de trajets trouvés pour Hoenheim → Gare Centrale).
+- Usage raisonnable seulement (service communautaire). Les réponses sont gardées 60 secondes par le relais (`/geo/transit`).
 
 ## Itinéraires et guidage à pied
 - Le départ peut être « Ma position », une adresse de Strasbourg ou un arrêt.
 - Le guidage affiche une vraie carte (OpenStreetMap), les virages, votre position, et recalcule si vous sortez du tracé. Le bouton « Simuler » fait avancer un point sur le trajet pour tester sans marcher.
-- Services utilisés (gratuits, usage raisonnable) : la Base Adresse Nationale (adresses), `routing.openstreetmap.de` (marche à pied) et les tuiles OpenStreetMap (fond de carte). Pour une vraie mise en ligne avec beaucoup d'utilisateurs, il faudra un fournisseur dédié (variables `GEO_ADDRESS_BASE` et `GEO_WALK_BASE` dans `.env`).
-
-## Diagnostic en un clic
-Ajoutez `ENABLE_DIAG=1` dans votre `.env` (en local seulement), relancez le serveur, puis ouvrez http://localhost:3000/diag : la page teste la connexion à www / opendata / api, le token (masqué), les services SIRI, les chemins de P+R et de Vélopark, et cherche la description officielle de l'API (swagger) pour en lister les vrais chemins. Copiez ce qu'elle affiche en cas de problème.
+- Services utilisés (gratuits, usage raisonnable) : la Base Adresse Nationale (adresses), `routing.openstreetmap.de` (marche à pied) et les tuiles OpenStreetMap (fond de carte). Pour une vraie mise en ligne avec beaucoup d'utilisateurs, il faudra un fournisseur dédié (variables `GEO_ADDRESS_BASE`, `GEO_WALK_BASE` et `GEO_BIKE_BASE` dans `worker/wrangler.jsonc`).
 
 ## Si la CTS est injoignable (« fetch failed », ECONNRESET)
-Le serveur ne réessaie pas une connexion coupée et fait une pause de 2 minutes avant de rappeler la CTS (pour ne pas aggraver un blocage éventuel). Le message d'erreur dans « Détails techniques » donne la cause réseau.
+Le relais ne réessaie pas une connexion coupée et fait une pause de 2 minutes avant de rappeler la CTS (disjoncteur, pour ne pas aggraver un blocage éventuel). Le message d'erreur dans « Détails techniques » donne la cause réseau.
 Test en une ligne : `curl.exe -sS -o NUL -w "code=%{http_code}" https://api.cts-strasbourg.eu` — un code 401 ou 404 est bon signe (le site répond) ; « Connection was reset » veut dire que la connexion est coupée avant d'arriver à l'API.
 
 ## Si un arrêt affiche une erreur ou « aucun passage »
 Ouvrez la fiche de l'arrêt et le bouton « Détails techniques » : il montre les codes essayés (code de l'arrêt, puis codes des quais) et la réponse exacte de la CTS.
-Pour voir les données brutes depuis PowerShell (serveur lancé) :
+Pour voir les données brutes depuis PowerShell (relais lancé : `cd worker && npm run dev`, port 8787) :
 
-    (Invoke-WebRequest http://localhost:3000/api/lines-discovery).Content.Substring(0,1500)
-    (Invoke-WebRequest http://localhost:3000/api/stoppoints-discovery).Content.Substring(0,1500)
+    (Invoke-WebRequest http://127.0.0.1:8787/api/lines-discovery).Content.Substring(0,1500)
+    (Invoke-WebRequest http://127.0.0.1:8787/api/stoppoints-discovery).Content.Substring(0,1500)
 
 Dans la console du navigateur (F12), `__kumm.STOPS` et `__kumm.LINE_MODES` montrent ce que l'app a compris.
 
 ## Vérifier l'API
-Ouvrez http://localhost:3000/api/stoppoints-discovery (ou :5173/api/...) : vous devez voir du JSON.
+Ouvrez http://127.0.0.1:8787/health ou http://127.0.0.1:8787/api/stoppoints-discovery : vous devez voir du JSON.
 Si un arrêt reste vide, ouvrez sa fiche et le bouton « Détails techniques » : copiez ce qu'il affiche.
 
 ## Vérifier le code
@@ -212,12 +206,13 @@ choix de la direction dans « À proximité »…). Désormais :
   endroits du réseau, il vérifie que chaque véhicule est à moins de 3 px de son tracé et qu'aucun ne recouvre une station.
 
 ## Sécurité
-- Le token reste dans `.env`, côté serveur. Ne le publiez jamais (`.gitignore` l'exclut).
+- Le jeton CTS reste un secret du Worker (`wrangler secret put CTS_TOKEN`) ou dans `worker/.dev.vars` en local. Ne le publiez jamais.
 - Les textes venant de l'API sont échappés avant affichage.
 
 ### Play Integrity (relais Android)
 Le client Android sait prouver qu'il est l'application officielle sur un appareil sain (`web/src/integrity.ts`,
-désactivé par défaut). Le serveur fournit le pendant (`server/integrity.ts`) :
+désactivé par défaut ; l'option `play_integrity` du lancement manuel du workflow « APK Android » l'active avec la
+variable Actions `VITE_PLAY_INTEGRITY_PROJECT_NUMBER`). Le relais Cloudflare fournit le pendant (`worker/src/integrity.ts`) :
 
 - `POST /api/integrity/challenge` : défi aléatoire à usage unique, valable 5 minutes ;
 - `POST /api/integrity/session` : le jeton Play Integrity est vérifié auprès de Google Play Integrity avec un jeton
@@ -225,11 +220,15 @@ désactivé par défaut). Le serveur fournit le pendant (`server/integrity.ts`) 
   l'empreinte SHA-256 du défi doit correspondre, le paquet et le certificat de signature sont contrôlés, puis une
   session est remise.
 
-Réglages (voir `.env.example`) : `PLAY_INTEGRITY_SA_FILE` (fichier JSON d'une clé de compte de service Google, p. ex.
-`secrets/play-integrity.json`, jamais dans le dépôt ni dans l'image ; sans lui les endpoints répondent 503 et le relais
-reste ouvert), `PLAY_INTEGRITY_PACKAGE` (défaut `fr.kumm.app`), `PLAY_INTEGRITY_CERT_SHA256` (empreintes des certificats
-acceptés, séparées par des virgules), `INTEGRITY_SESSION_S` (durée des sessions, défaut 1 h). `INTEGRITY_REQUIRED=1`
-exige une session (`Authorization: Bearer …`) pour `/api/cts/*` : à réserver à un relais Android dédié, car la version
-web ne présente pas de session — elle retombe alors sur le GTFS local. Défis et sessions vivent en mémoire (un redémarrage
-déconnecte les clients, qui obtiennent une nouvelle session au prochain défi). Le même contrat est servi par le relais
-Cloudflare (`kumm-relay-worker`, `src/integrity.ts`) pour que le client Android fonctionne.
+Réglages : secret `PLAY_INTEGRITY_SERVICE_ACCOUNT` (JSON d'une clé de compte de service Google, console Cloud, API
+« Google Play Integrity » activée et compte autorisé dans Play Console ; sans lui les endpoints répondent 503 et le
+relais reste ouvert), `PLAY_INTEGRITY_PACKAGE` (défaut `fr.kumm.app`), `PLAY_INTEGRITY_CERT_SHA256` (empreinte SHA-256
+du certificat de signature de l'APK distribué, déjà renseignée dans `worker/wrangler.jsonc`), `INTEGRITY_SESSION_S`
+(durée des sessions, défaut 1 h). `INTEGRITY_REQUIRED=1` exige une session (`Authorization: Bearer …`) sur toutes les
+routes relayées : à réserver à un relais Android dédié, car la version web statique ne présente pas de session — elle
+retombe alors sur son GTFS local. Défis et sessions vivent en SQLite, dans le Durable Object du Worker.
+
+### Alertes push (optionnel)
+Les abonnements aux perturbations (`POST /api/alerts`) et les alertes avant un passage (`POST /api/arrival`) sont
+traités par le Worker (`worker/src/alerts.ts`, `worker/src/arrivals.ts`) et notifiés via Firebase Cloud Messaging
+(secret `FCM_SERVICE_ACCOUNT`, clé de compte de service Firebase). Sans ce secret, les deux routes répondent 503.

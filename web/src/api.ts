@@ -339,7 +339,7 @@ export function ensureForecast(id: string, done: () => void): void {
     .finally(() => { forecastLoading.delete(id); done(); });
 }
 
-/* ---------- signalements des voyageurs (server/reports.ts) ---------- */
+/* ---------- signalements des voyageurs (worker/src/reports.ts) ---------- */
 export interface Report { kind: string; since: number; n: number; mine: boolean; shown: boolean }
 /** Identifiant de cet appareil, tiré au hasard (aucune donnée personnelle) : un appareil ne compte qu'une fois par signalement */
 function deviceId(): string {

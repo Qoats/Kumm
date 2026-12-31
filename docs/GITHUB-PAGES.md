@@ -49,9 +49,9 @@ Les deux domaines sont configurés dans **Settings → Pages → Custom domain**
 
 Après un déploiement, ouvrir les deux sites en HTTPS et vérifier le [manifeste des horaires](https://app.kumm.fr/data/manifest.json). Pour revenir à un code antérieur de l'application web, relancer Kumm App avec le SHA souhaité dans `ref`.
 
-## Revenir au serveur (VPS)
+## Relais et retour arrière
 
-Remettre les enregistrements DNS d'origine vers le VPS (voir [`DEPLOIEMENT-VPS.md`](DEPLOIEMENT-VPS.md)). Le serveur et son `deploy/Caddyfile` ne sont pas modifiés.
+Le relais (`api.kumm.fr`) est le Worker Cloudflare du dossier `worker/` (voir [`worker/README.md`](../worker/README.md)) : l'enregistrement DNS `api.kumm.fr` de la zone `kumm.fr` est proxifié et la route `api.kumm.fr/*` envoie tout au Worker. Pour revenir à un ancien serveur auto-hébergé, il suffirait de repasser l'enregistrement DNS en DNS seul vers son adresse ; le serveur Node a été retiré du dépôt.
 
 ## Essayer en local
 

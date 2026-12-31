@@ -1,7 +1,7 @@
 /** Optional online services contact their public providers directly. GTFS queries never use these services. */
 import { CapacitorHttp } from "@capacitor/core";
 import type { Poi } from "../../shared/types";
-import { PR_SITES } from "../../server/poi-data";
+import { PR_SITES } from "../../shared/poi-data";
 export function publicUrl(path: string): string {
   const u = new URL(path, "https://localhost"), q = u.searchParams;
   if (u.pathname === "/geo/address") return "https://data.geopf.fr/geocodage/search?limit=8&autocomplete=1&lat=48.5846&lon=7.7507&q=" + encodeURIComponent(q.get("q") ?? "");

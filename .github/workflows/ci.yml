@@ -1,4 +1,4 @@
-# Vérifications communes de l'application, des données et de l'image Docker.
+# Vérifications communes de l'application, des données et du relais Cloudflare (worker/).
 name: CI
 
 on:
@@ -27,10 +27,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
-      - run: bash tests/vps-apk.test.sh
       - run: node scripts/validate-geodata.mjs
-      - name: Valider Compose et démarrer l'image de test
-        run: sh scripts/ci/check-container.sh
 
   relais:
     # Relais Cloudflare (worker/) : vérifié à chaque changement, déployé par le workflow « Relais Cloudflare ».

@@ -1,8 +1,6 @@
 # Secrets : ne jamais publier
 .env
 .env.*
-!.env.example
-!.env.production.example
 !web/.env.android
 !web/.env.pages
 *.keystore

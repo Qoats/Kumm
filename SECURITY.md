@@ -4,8 +4,8 @@ Merci de ne pas publier de vulnérabilité dans les tickets ni dans les discussi
 
 ## Ce qui est dans le champ de cette politique
 
-- Le code du serveur (`server/`), de l'application (`web/`, `shared/`, `android-src/`) et des scripts de construction ;
-- les déploiements documentés dans `docs/` (VPS, GitHub Pages, relais CTS).
+- Le code du relais (`worker/`), de l'application (`web/`, `shared/`, `android-src/`) et des scripts de construction ;
+- les déploiements documentés dans `docs/` (GitHub Pages, relais Cloudflare).
 
 ## Comment signaler
 
