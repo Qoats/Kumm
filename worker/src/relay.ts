@@ -55,6 +55,8 @@ export class RelayState extends DurableObject<Env> {
   private collecting?: Promise<void>;
   private startedAt = Date.now();
   private requests = 0;
+  /** Dernière tentative de collecte (pour ne pas marteler la CTS si une alarme a été manquée). */
+  private lastAttemptAt = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -115,11 +117,16 @@ export class RelayState extends DurableObject<Env> {
     }
   }
 
-  /** Premier démarrage ou réveil du Durable Object : collecte immédiate si la mémoire est vide, sinon alarme vérifiée. */
+  /**
+   * Premier démarrage ou réveil du Durable Object : collecte immédiate si la photo est absente ou périmée (une alarme
+   * manquée ou une instance neuve ne doit pas laisser /api/cts/departures en 503), sinon alarme vérifiée.
+   */
   private async ensureStarted(): Promise<void> {
     if (!this.s.live) return;
-    if (!this.rt.loadedAt && !this.rt.counts.echecs) { await this.ensureCollecting(); return; }
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + this.pollMs());
+    const now = Date.now();
+    const stale = !this.rt.loadedAt || now - this.rt.loadedAt > (this.s.etPollS + this.s.staleRealtimeS) * 1000;
+    if (stale && !this.collecting && now - this.lastAttemptAt > 10_000) { await this.ensureCollecting(); return; }
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + this.pollMs());
   }
 
   private ensureCollecting(): Promise<void> {
@@ -130,6 +137,7 @@ export class RelayState extends DurableObject<Env> {
   private async collect(): Promise<void> {
     if (!this.s.live) return;
     const now = Date.now();
+    this.lastAttemptAt = now;
     try {
       const jobs: Promise<unknown>[] = [];
       if (now - this.discoveryAt >= 50 * 60_000 && now - this.discoveryFailedAt >= 60_000) jobs.push(this.prefetchStops());
