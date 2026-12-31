@@ -30,8 +30,8 @@ permissions:
   contents: read
 
 env:
-  # Les codes de version GitLab sont allés jusqu'à 10053 : la base GitHub laisse le temps
-  # au numéro de run (10014 + IID 39 = 10053 ; 10100 + 1er run = 10101).
+  # Les codes de version déjà publiés sont allés jusqu'à 10053 : la base GitHub reste
+  # strictement supérieure avec le numéro de run (10100 + 1er run = 10101).
   KUMM_ANDROID_VERSION_BASE: "10100"
 
 jobs:
