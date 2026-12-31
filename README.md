@@ -65,7 +65,7 @@ Le code de Kumm est publié sous [licence MIT](LICENSE). Les données gardent le
 
 ## Contribuer et développer
 
-Le projet est écrit en TypeScript (interface web empaquetée avec Capacitor pour Android) ; un serveur Node optionnel sert la version web.
+Le projet est écrit en TypeScript (interface web empaquetée avec Capacitor pour Android). Le relais de production est le Worker Cloudflare du dossier [`worker/`](worker/README.md) (`api.kumm.fr`), qui remplace le serveur Node `server/`.
 
 ```sh
 npm ci

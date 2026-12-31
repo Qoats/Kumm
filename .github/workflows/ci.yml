@@ -31,3 +31,22 @@ jobs:
       - run: node scripts/validate-geodata.mjs
       - name: Valider Compose et démarrer l'image de test
         run: sh scripts/ci/check-container.sh
+
+  relais:
+    # Relais Cloudflare (worker/) : vérifié à chaque changement, déployé par le workflow « Relais Cloudflare ».
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

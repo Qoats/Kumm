@@ -1,0 +1,40 @@
+# Relais Cloudflare (worker/) : api.kumm.fr. Vérifié par la CI à chaque changement ; déployé uniquement sur
+# lancement manuel depuis main, avec les secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID.
+# Les secrets du Worker (CTS_TOKEN, PLAY_INTEGRITY_SERVICE_ACCOUNT) restent gérés par « wrangler secret put ».
+name: Relais Cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kumm-relais-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploiement:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: relais-cloudflare
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Déployer le Worker et son Durable Object
+        run: npx wrangler deploy
