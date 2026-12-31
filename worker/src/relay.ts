@@ -135,7 +135,9 @@ export class RelayState extends DurableObject<Env> {
       if (now - this.discoveryAt >= 50 * 60_000 && now - this.discoveryFailedAt >= 60_000) jobs.push(this.prefetchStops());
       jobs.push(this.refreshRealtime());
       if (this.s.traffic) jobs.push(this.refreshTraffic());
-      const poiDue = now >= this.nextPoi;
+      // Une instance neuve du Durable Object (éviction entre deux alarmes) n'a plus les P+R ni les Vélhop en mémoire :
+      // on les recharge tout de suite sans attendre l'échéance, sinon /poi/* répond 503 jusqu'au cycle suivant.
+      const poiDue = now >= this.nextPoi || !this.parking || !this.velhopData;
       if (poiDue) {
         this.nextPoi = now + 60_000;
         this.saveMeta("next_poi", this.nextPoi);
