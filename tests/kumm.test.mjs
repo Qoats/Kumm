@@ -77,7 +77,7 @@ async function start(t, login = "") {
     CTS_BASE: base(upstream) + "/siri", CTS_ROOT: base(upstream) + "/siri",
     CTS_GTFS_URL: base(upstream) + "/cts.zip", TER_GTFS_URL: other, TER_RT_URL: other,
     VELHOP_INFO: other, VELHOP_STATUS: other, OCCUPATION_URL: other,
-    PLAY_INTEGRITY_KEY: "",
+    PLAY_INTEGRITY_SA_FILE: "",
     ENABLE_DIAG: "1"
   } });
   let logs = "";

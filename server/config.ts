@@ -41,10 +41,11 @@ export const VALIDATE_STOP_REFS = process.env.VALIDATE_STOP_REFS !== "0";
 export const ORIGINS = (process.env.CORS_ORIGINS ?? "https://localhost,http://localhost,capacitor://localhost,http://localhost:5173")
   .split(",").map(o => o.trim()).filter(Boolean);
 
-/* Play Integrity (relais Android, optionnel) : les endpoints /api/integrity/* restent inactifs tant que la clé
-   d'API Google n'est pas fournie. INTEGRITY_REQUIRED exige une session pour /api/cts/* (relais Android dédié). */
+/* Play Integrity (relais Android, optionnel) : les endpoints /api/integrity/* restent inactifs tant que le compte
+   de service Google n'est pas lisible. INTEGRITY_REQUIRED exige une session pour /api/cts/* (relais Android dédié). */
 export const INTEGRITY_PACKAGE = process.env.PLAY_INTEGRITY_PACKAGE ?? "fr.kumm.app";
-export const INTEGRITY_KEY = (process.env.PLAY_INTEGRITY_KEY ?? "").trim();
+/** Fichier JSON du compte de service Google (jamais dans le dépôt ni dans l'image) ; vide = désactivé */
+export const INTEGRITY_SA_FILE = (process.env.PLAY_INTEGRITY_SA_FILE ?? "").trim();
 /** Empreintes SHA-256 (hex) des certificats de signature acceptés, séparées par des virgules ; vide = accepte celui du jeton */
 export const INTEGRITY_CERTS = (process.env.PLAY_INTEGRITY_CERT_SHA256 ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 /** 1 : /api/cts/* exige un en-tête Authorization: Bearer <session> (voir server/integrity.ts) */
