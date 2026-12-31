@@ -10,6 +10,8 @@ const client = Array.isArray(config?.client) && config.client.some(item =>
 if (!config?.project_info || !client || /"private_key(?:_id)?"\s*:|-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(JSON.stringify(config))) {
   throw new Error("Configuration Firebase cliente Android invalide");
 }
-fs.writeFileSync("android/app/google-services.json", JSON.stringify(config));
+// Chemin de sortie en argument (par défaut celui du projet Android) : le workflow le prépare avant `cap add android`,
+// qui n'a pas encore créé le dossier android/ ; build-android.sh le recopie ensuite dans android/app/.
+fs.writeFileSync(process.argv[2] ?? "android/app/google-services.json", JSON.stringify(config));
 
 // François SIROUX

@@ -4,7 +4,8 @@ set -euo pipefail
 # Deux commandes, deux étapes du workflow :
 #   build  construit et vérifie les artefacts (aucun secret : les PR peuvent l'exécuter) ;
 #   sign   signe l'AAB Play ou l'APK sideload (secrets réservés aux lancements manuels sur main).
-# La configuration Firebase (google-services.json) est préparée par une étape dédiée du workflow.
+# La configuration Firebase (kumm-google-services.json) est préparée par une étape dédiée du workflow, puis recopiée
+# dans android/app/ une fois le projet Android créé par `cap add android`.
 
 command="${1:-build}"
 case "$command" in
@@ -36,6 +37,12 @@ build_tools="$ANDROID_HOME/build-tools/36.0.0"
 if [[ "$command" == build ]]; then
   npm ci
   npx cap add android
+
+  # Configuration Firebase préparée par le workflow (lancement manuel sur main uniquement) : copiée seulement maintenant
+  if [[ -f kumm-google-services.json ]]; then
+    cp kumm-google-services.json android/app/google-services.json
+    export VITE_PUSH=1
+  fi
 
   node scripts/android/prepare-android.mjs "$PROFILE" "$VERSION_CODE"
   npm run build:android

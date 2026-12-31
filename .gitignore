@@ -15,6 +15,7 @@ local.properties
 .envrc
 .npmrc
 google-services.json
+kumm-google-services.json
 secrets/
 state/
 apk/

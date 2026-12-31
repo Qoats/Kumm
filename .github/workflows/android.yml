@@ -63,14 +63,16 @@ jobs:
             ( set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null ) || true
             "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
           fi
-      # Firebase : secret réservé aux lancements manuels sur main (jamais transmis aux pull requests).
+      # Firebase : secret réservé aux lancements manuels sur main (jamais transmis aux pull requests). Le fichier est
+      # déposé à la racine du dépôt (kumm-google-services.json) car le projet android/ n'existe pas encore : build-android.sh
+      # le recopie dans android/app/ après « cap add android » et active VITE_PUSH=1.
       - name: Configurer Firebase (lancement manuel sur main)
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
-            node scripts/android/firebase-android.mjs
+            node scripts/android/firebase-android.mjs kumm-google-services.json
             echo "VITE_PUSH=1" >> "$GITHUB_ENV"
           fi
       - name: Construire et vérifier (sans secret)
