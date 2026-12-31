@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kumm-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "limits": {
+    "cpu_ms": 5000
+  },
+  "vars": {
+    "CTS_MODE": "live",
+    "CTS_TRAFFIC": "1",
+    "CTS_BASE": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+    "CTS_ROOT": "https://api.cts-strasbourg.eu/v1",
+    "CTS_REQUESTOR": "kumm",
+    "ET_POLL_S": "30",
+    "STALE_REALTIME_S": "120",
+    "RATE_LIMIT_PER_MIN": "600",
+    "CTS_BUDGET_PER_MIN": "1500",
+    "CORS_ORIGINS": "https://app.kumm.fr,https://kumm.fr,https://www.kumm.fr,https://localhost,http://localhost,capacitor://localhost,http://localhost:5173",
+    "GEO_USER_AGENT": "Kumm/1.0 (contact@kumm.fr)",
+    "MIN_APP_VERSION": "0.0.0",
+    "APP_VERSION": "0.1.0",
+    "PLAY_INTEGRITY_PACKAGE": "fr.kumm.app",
+    "INTEGRITY_SESSION_S": "3600",
+    "PLAY_INTEGRITY_ACCEPT_BASIC": "0",
+    "INTEGRITY_REQUIRED": "0"
+  },
+  // Secrets (jamais dans ce fichier) : wrangler secret put CTS_TOKEN ; wrangler secret put PLAY_INTEGRITY_SERVICE_ACCOUNT
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RELAY",
+        "class_name": "RelayState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RelayState"]
+    }
+  ]
+}

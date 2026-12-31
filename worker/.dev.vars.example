@@ -1,0 +1,10 @@
+# Copier en .dev.vars pour `npm run dev` (ne jamais committer .dev.vars).
+# Jeton CTS (SIRI) fourni par la CTS : même valeur que CTS_TOKEN sur l'ancien serveur.
+CTS_TOKEN=
+
+# Play Integrity (optionnel) : JSON complet d'une clé de compte de service Google (console Cloud, API
+# « Google Play Integrity » activée, compte de service autorisé dans Play Console). Sur une seule ligne.
+# Sans ce secret, /api/integrity/* répond 503 et le relais reste ouvert comme avant.
+# PLAY_INTEGRITY_SERVICE_ACCOUNT={"type":"service_account","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n..."}
+# Empreintes SHA-256 (hex) des certificats de signature acceptés, séparées par des virgules.
+# PLAY_INTEGRITY_CERT_SHA256=

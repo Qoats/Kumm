@@ -14,6 +14,8 @@
     "build:android": "vite build --mode android && node scripts/fetch-open-data.mjs dist/web cts && node --import tsx scripts/build-map-stops.mjs dist/web && node scripts/build-address-index.mjs dist/web && cap sync android",
     "android:open": "cap open android",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "worker:typecheck": "npm --prefix worker run typecheck",
+    "worker:test": "npm --prefix worker test",
     "build:shapes": "node scripts/build-shapes.mjs",
     "build:pages": "vite build --mode pages --outDir ../dist/pages && node scripts/fetch-open-data.mjs dist/pages && node --import tsx scripts/build-map-stops.mjs dist/pages && node scripts/build-address-index.mjs dist/pages"
   },
