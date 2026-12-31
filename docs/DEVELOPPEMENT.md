@@ -218,13 +218,16 @@ Le client Android sait prouver qu'il est l'application officielle sur un apparei
 désactivé par défaut). Le serveur fournit le pendant (`server/integrity.ts`) :
 
 - `POST /api/integrity/challenge` : défi aléatoire à usage unique, valable 5 minutes ;
-- `POST /api/integrity/session` : le jeton Play Integrity est vérifié auprès de Google (clé d'API serveur), l'empreinte
-  SHA-256 du défi doit correspondre, le paquet et le certificat de signature sont contrôlés, puis une session est remise.
+- `POST /api/integrity/session` : le jeton Play Integrity est vérifié auprès de Google Play Integrity avec un jeton
+  d'accès OAuth2 du compte de service (scope `playintegrity` ; Google refuse les clés d'API sur `decodeIntegrityToken`),
+  l'empreinte SHA-256 du défi doit correspondre, le paquet et le certificat de signature sont contrôlés, puis une
+  session est remise.
 
-Réglages (voir `.env.example`) : `PLAY_INTEGRITY_KEY` (obligatoire pour activer les endpoints ; sans elle ils répondent
-503), `PLAY_INTEGRITY_PACKAGE` (défaut `fr.kumm.app`), `PLAY_INTEGRITY_CERT_SHA256` (empreintes des certificats acceptés,
-séparées par des virgules), `INTEGRITY_SESSION_S` (durée des sessions, défaut 1 h). `INTEGRITY_REQUIRED=1` exige une
-session (`Authorization: Bearer …`) pour `/api/cts/*` : à réserver à un relais Android dédié, car la version web ne
-présente pas de session — elle retombe alors sur le GTFS local. Défis et sessions vivent en mémoire (un redémarrage
-déconnecte les clients, qui obtiennent une nouvelle session au prochain défi). Le même contrat doit être servi par tout
-relais `api.kumm.fr` pour que le client Android fonctionne.
+Réglages (voir `.env.example`) : `PLAY_INTEGRITY_SA_FILE` (fichier JSON d'une clé de compte de service Google, p. ex.
+`secrets/play-integrity.json`, jamais dans le dépôt ni dans l'image ; sans lui les endpoints répondent 503 et le relais
+reste ouvert), `PLAY_INTEGRITY_PACKAGE` (défaut `fr.kumm.app`), `PLAY_INTEGRITY_CERT_SHA256` (empreintes des certificats
+acceptés, séparées par des virgules), `INTEGRITY_SESSION_S` (durée des sessions, défaut 1 h). `INTEGRITY_REQUIRED=1`
+exige une session (`Authorization: Bearer …`) pour `/api/cts/*` : à réserver à un relais Android dédié, car la version
+web ne présente pas de session — elle retombe alors sur le GTFS local. Défis et sessions vivent en mémoire (un redémarrage
+déconnecte les clients, qui obtiennent une nouvelle session au prochain défi). Le même contrat est servi par le relais
+Cloudflare (`kumm-relay-worker`, `src/integrity.ts`) pour que le client Android fonctionne.
